@@ -1,0 +1,25 @@
+/* NexHigh File Explorer */
+.nx-explorer{display:flex;flex:1;min-height:0;gap:10px}
+.nx-exp-nav{width:190px;flex-shrink:0;overflow:auto;background:#000;border-right:1px solid #0f6a38}
+.nx-exp-title{font-size:10px;letter-spacing:2px;color:#00ff66;padding:8px 10px;border-bottom:1px solid #0f6a38}
+.nx-exp-tree{padding:4px 0;font-size:11.5px}
+.nx-exp-folder{padding:5px 10px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx-exp-folder:hover{background:#001a0b;color:#00ff66}
+.nx-exp-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.nx-exp-toolbar{display:flex;flex-wrap:wrap;gap:4px;padding:6px;border-bottom:1px solid #0f6a38}
+.nx-exp-crumb{padding:7px 10px;border-bottom:1px solid #0f6a38;font-size:11px;font-family:var(--mono)}
+.nx-exp-crumb-btn{background:transparent;border:none;color:#00ff66;cursor:pointer;font-family:var(--mono);font-size:11px;padding:0 2px}
+.nx-exp-crumb-btn:hover{text-decoration:underline}
+.nx-exp-list{flex:1;min-height:160px;overflow:auto;background:#000}
+.nx-exp-head,.nx-exp-item{display:grid;grid-template-columns:24px 1fr 110px 90px;align-items:center;gap:6px;
+  padding:5px 9px;border-bottom:1px solid #062a16;font-size:11.5px}
+.nx-exp-head{color:#2f9e5c;font-size:10px;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid #0f6a38}
+.nx-exp-item{cursor:pointer}
+.nx-exp-item:hover{background:#001a0b}
+.nx-exp-item.sel{background:#00351a;color:#7dffb0}
+.nx-exp-ic{display:inline-flex}
+.nx-exp-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nx-exp-type,.nx-exp-size{color:#2f9e5c;font-size:10.5px}
+.nx-exp-item.grid{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px;text-align:center}
+.nx-exp-item.grid .nx-exp-type,.nx-exp-item.grid .nx-exp-size{display:none}
+.nx-exp-status{padding:5px 10px;border-top:1px solid #0f6a38;font-size:10.5px;color:#2f9e5c}

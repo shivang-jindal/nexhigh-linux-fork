@@ -1,0 +1,12 @@
+/* Windows-style utilities */
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.cp-link{display:flex;align-items:center;gap:8px;width:100%;text-align:left;
+  background:#000;border:1px solid #0f6a38;color:#00ff66;padding:7px 9px;margin:3px 0;cursor:pointer;font-size:11.5px}
+.cp-link:hover{border-color:#00ff66;background:#001a0b}
+.cu-video{width:100%;max-height:300px;background:#000;border:1px solid #0f6a38;margin-top:8px}
+.cu-shot{max-width:100%;max-height:300px;border:1px solid #0f6a38;margin-top:8px}
+.osk{background:#000;border:1px solid #0f6a38;padding:8px}
+.osk-row{display:flex;gap:4px;justify-content:center;margin-bottom:4px}
+.osk-key{min-width:34px;height:34px;background:#000;border:1px solid #0f6a38;color:#00ff66;cursor:pointer;font-family:var(--mono)}
+.osk-key:hover{background:#001a0b;border-color:#00ff66}
+.osk-key.wide{min-width:64px}

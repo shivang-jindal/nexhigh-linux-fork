@@ -1,0 +1,33 @@
+/* ============================================================
+ * NexHigh wallpaper — colourful angular aurora (offline SVG asset)
+ * Loaded after desktop.css so it replaces the old green gradients.
+ * ============================================================ */
+#desktop{
+  background:#050a18 var(--nx-wallpaper, url('../assets/wallpapers/aurora.svg')) center center / cover no-repeat fixed;
+}
+[data-theme="light"] #desktop{
+  background:#e8eef8 var(--nx-wallpaper, url('../assets/wallpapers/aurora.svg')) center center / cover no-repeat fixed;
+  filter:brightness(1.35) saturate(.75);
+}
+[data-theme="undercover"] #desktop{filter:grayscale(1) brightness(.7);}
+
+/* the wallpaper already has its own grid — soften the CRT overlay */
+#desktop::before{opacity:.08;}
+#desktop::after{opacity:.35;}
+
+/* top bar: no white default button box, consistent dark chrome */
+#topbar{background:rgba(4,10,22,.9);border-bottom:1px solid rgba(120,170,220,.22);}
+[data-theme="light"] #topbar{background:rgba(244,248,255,.88);}
+
+.topbar-right > *{
+  display:inline-flex;align-items:center;gap:5px;height:22px;
+  padding:1px 7px;border:1px solid rgba(120,170,220,.24);
+  background:rgba(6,16,32,.66);color:var(--txt);
+  font-family:var(--mono);font-size:11px;line-height:1;
+}
+#userBtn:hover{background:rgba(30,64,110,.8);border-color:#22d3ee;color:#bff6ff;}
+#privBadge{background:rgba(6,16,32,.66);}
+#privBadge.protected{border-color:#22d3ee;color:#67e8f9;}
+#privBadge.unprotected{border-color:#a855f7;color:#a855f7;}
+#privBadge.root{border-color:#ef4444;color:#ef4444;}
+#statsBar .nx-ic{width:13px;height:13px;}

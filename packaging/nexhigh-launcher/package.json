@@ -1,0 +1,96 @@
+{
+  "name": "nexhigh-fork",
+  "version": "1.3.0",
+  "description": "NexHigh Linux Fork portable workstation launcher - local-first honesty-first real apps",
+  "author": "NexHigh Fork",
+  "license": "MIT",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build:win-x64": "electron-builder --win portable --x64",
+    "build:win-ia32": "electron-builder --win portable --ia32",
+    "build:win-all": "electron-builder --win portable --x64 --ia32",
+    "build:win-amd": "electron-builder --win portable --x64",
+    "build:win-intel": "electron-builder --win portable --x64",
+    "build:linux": "electron-builder --dir --linux --x64 && node ../../scripts/make-deb.js",
+    "build:linux-deb": "electron-builder --dir --linux --x64 && node ../../scripts/make-deb.js",
+    "build:linux-appimage": "electron-builder --linux AppImage --x64",
+    "build:all": "electron-builder --win portable --x64 --ia32 && electron-builder --dir --linux --x64 && node ../../scripts/make-deb.js"
+  },
+  "devDependencies": {
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "dependencies": {
+    "playwright-core": "^1.50.0"
+  },
+  "build": {
+    "appId": "local.nexhigh.fork",
+    "productName": "NexHigh Fork",
+    "copyright": "Copyright NexHigh Fork",
+    "asar": true,
+    "npmRebuild": false,
+    "directories": {
+      "output": "release/packages"
+    },
+    "files": [
+      "main.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../../app",
+        "to": "nexhigh/app",
+        "filter": [
+          "**/*",
+          "!**/_*.js"
+        ]
+      },
+      {
+        "from": "../../scripts",
+        "to": "nexhigh/scripts",
+        "filter": [
+          "**/*",
+          "!**/_*.js",
+          "!**/nx-persist*"
+        ]
+      },
+      {
+        "from": "node_modules/playwright-core",
+        "to": "nexhigh/node_modules/playwright-core",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "icon": "../../app/icons/nexuslauncher.svg"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-windows-${arch}-portable.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Education",
+      "maintainer": "NexHigh Fork",
+      "artifactName": "${productName}-${version}-linux-${arch}.${ext}",
+      "syncDesktopName": true,
+      "icon": "../../app/icons/nexuslauncher.svg"
+    },
+    "deb": {
+      "packageName": "nexhigh-fork",
+      "packageCategory": "education"
+    },
+    "appImage": {
+      "artifactName": "${productName}-${version}-linux-${arch}.AppImage"
+    }
+  },
+  "homepage": "https://nexhigh.local",
+  "desktopName": "nexhigh-fork"
+}

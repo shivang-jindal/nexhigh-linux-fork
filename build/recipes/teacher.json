@@ -1,0 +1,17 @@
+{
+  "description": "teacher — classroom administration edition with reports, assessment and local AI",
+  "name": "teacher",
+  "edition": "teacher",
+  "mode": "teacher",
+  "theme": "dark",
+  "hostname": "classroom-teacher",
+  "bannerTitle": "NexHigh Classroom — Teacher",
+  "bootHint": "root / toor",
+  "studentMode": false,
+  "teacherMode": true,
+  "osRelease": {
+    "VERSION": "1.0 (Fork Teacher)",
+    "PRETTY_NAME": "NexHigh Fork — Teacher"
+  },
+  "motd": "  Teacher edition — consent-based classroom tools, reports and offline learning lab.\n"
+}

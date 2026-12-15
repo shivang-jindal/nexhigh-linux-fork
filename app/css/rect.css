@@ -1,0 +1,81 @@
+/* ============================================================
+ * NexHigh rectangular design system
+ * One shape language: square corners everywhere.
+ * One color scheme: phosphor green primary, cyan secondary.
+ * ============================================================ */
+*,*::before,*::after{border-radius:0 !important;}
+
+/* common brand mark (square with a stylised N) */
+.nx-brand{display:inline-flex;align-items:center;justify-content:center;width:1.1em;height:1.1em;color:var(--accent);vertical-align:-.16em;}
+.nx-brand svg{width:100%;height:100%;display:block;}
+
+/* each app keeps its own colour; shape stays square */
+.nx-ic.tile{background:linear-gradient(145deg,var(--bg-3),var(--bg-1));border:1px solid var(--stroke-2);}
+
+
+/* decision / consent modal */
+.modal-ov{position:absolute;inset:0;z-index:9000;background:rgba(0,3,1,.78);display:flex;align-items:center;justify-content:center;padding:18px;}
+.modal{width:min(560px,96vw);max-height:86vh;overflow:auto;background:var(--bg-2);border:1px solid var(--accent);
+  box-shadow:0 0 0 1px rgba(0,0,0,.5),0 22px 70px rgba(0,0,0,.7);display:flex;flex-direction:column;}
+.modal-h{padding:12px 16px;background:var(--bg-3);border-bottom:1px solid var(--stroke);
+  font-weight:700;letter-spacing:.4px;color:var(--txt-bright);display:flex;align-items:center;gap:9px;}
+.modal-b{padding:14px 16px;font-size:12.5px;line-height:1.6;color:var(--txt);white-space:pre-wrap;}
+.modal-b .warn{color:var(--warn);}
+.modal-b .danger{color:var(--danger);}
+.modal-b .good{color:var(--accent);}
+.modal-b code,.modal-b pre{font-family:var(--mono);color:var(--txt-bright);background:var(--bg-1);padding:2px 5px;border:1px solid var(--stroke);}
+.modal-f{padding:12px 16px;border-top:1px solid var(--stroke);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}
+.modal-f .btn{min-width:96px;justify-content:center;}
+.modal input[type=text],.modal input[type=password]{width:100%;padding:7px 9px;background:var(--bg-1);border:1px solid var(--stroke-2);color:var(--txt-bright);}
+
+/* sub-tool rail uses square selection blocks */
+.subtab{border-left:2px solid transparent;}
+.subtab.active{border-left-color:var(--accent);}
+
+/* task manager tables */
+.tm-table{width:100%;border-collapse:collapse;font-size:11.5px;}
+.tm-table th{text-align:left;color:var(--accent);border-bottom:1px solid var(--stroke-2);padding:5px 6px;font-size:10px;letter-spacing:1px;text-transform:uppercase;}
+.tm-table td{padding:5px 6px;border-bottom:1px solid var(--stroke);color:var(--txt);}
+.tm-table tr:hover td{background:var(--bg-3);}
+
+/* dev studio */
+.dev-wrap{display:flex;flex:1;min-height:0;gap:8px;}
+.dev-tree{width:172px;flex-shrink:0;overflow:auto;border:1px solid var(--stroke);background:var(--bg-1);padding:5px;font-size:11.5px;}
+.dev-tree .dir{color:var(--accent-2);cursor:pointer;padding:2px 4px;}
+.dev-tree .file{color:var(--txt);cursor:pointer;padding:2px 4px 2px 16px;}
+.dev-tree .file:hover,.dev-tree .dir:hover{background:var(--bg-3);}
+.dev-tree .file.sel{background:var(--bg-4);color:var(--txt-bright);}
+.dev-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;}
+.dev-tabs{display:flex;gap:4px;flex-wrap:wrap;}
+.dev-tab{padding:4px 9px;font-size:11px;background:var(--bg-3);border:1px solid var(--stroke);color:var(--txt-dim);cursor:pointer;}
+.dev-tab.active{color:var(--accent);border-color:var(--stroke-2);background:var(--bg-4);}
+.dev-editor{display:flex;flex:1;min-height:120px;border:1px solid var(--stroke);background:var(--bg-1);overflow:hidden;}
+.dev-ln{padding:6px 6px 6px 8px;text-align:right;color:var(--txt-dim);font-size:11px;line-height:1.5;border-right:1px solid var(--stroke);user-select:none;background:var(--bg-2);}
+.dev-code{flex:1;min-width:0;overflow:auto;padding:6px 8px;margin:0;font-family:var(--mono);font-size:11.5px;line-height:1.5;
+  color:var(--txt);white-space:pre;tab-size:2;border:none;resize:none;background:transparent;}
+.dev-code:focus{outline:none;}
+.dev-console{height:104px;overflow:auto;border:1px solid var(--stroke);background:var(--bg-1);padding:6px 8px;font-size:11px;white-space:pre-wrap;}
+.dev-console .e{color:var(--danger);}
+.dev-console .i{color:var(--accent-2);}
+.hl-kw{color:#a855f7;}.hl-str{color:#c3e88d;}.hl-num{color:#ef4444;}.hl-com{color:#546e7a;}.hl-tag{color:#82aaff;}
+
+/* official hexagonal knot brand logo — scale to its container */
+.kali-glyph svg,.boot-dragon svg,.login-avatar svg{width:1em;height:1em;display:block;margin:0 auto;}
+.kali-glyph,.boot-dragon,.login-avatar{display:flex;align-items:center;justify-content:center;}
+
+#menuBtn{display:inline-flex;align-items:center;gap:6px;}
+#menuBtn .nx-brand{width:15px;height:15px;}
+
+/* unified search + filter controls — dark, square, theme-matched */
+#smSearch,.search,input.search,input[type=search],#smSearch:focus{
+  background:var(--bg-1) !important;border:1px solid var(--stroke-2) !important;
+  color:var(--txt-bright) !important;box-shadow:none !important;border-radius:0 !important;
+  padding:7px 9px;font-family:var(--mono);font-size:11.5px;width:100%;}
+#smSearch::placeholder{color:var(--txt-dim);opacity:.8;}
+
+#nxModeBanner{position:fixed;bottom:98px;left:50%;transform:translateX(-50%);z-index:9400;
+  padding:5px 12px;background:rgba(4,10,22,.96);border:1px solid #22d3ee;color:#bff6ff;
+  font-size:11px;max-width:94vw;text-align:center;}
+#nxModeBanner.hidden{display:none;}
+
+.win-titlebar{background:#000000 !important;border-bottom:1px solid #0f6a38 !important;}

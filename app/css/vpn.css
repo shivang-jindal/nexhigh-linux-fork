@@ -1,0 +1,139 @@
+/* ============================================================
+   Proton VPN — standalone app layout
+   Clean tabbed panels, readable fields, no pinned overlays.
+   ============================================================ */
+.nx-vpn {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.nx-vpn .nx-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--stroke, var(--border-color));
+}
+.nx-vpn .nx-head h2 {
+    margin: 0 0 3px;
+    font-size: 18px;
+}
+.nx-vpn .nx-help {
+    font-size: 11px;
+    color: var(--txt-dim, var(--text-secondary));
+    line-height: 1.5;
+}
+.nx-vpn .nx-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 4px;
+    background: var(--bg-1, var(--bg-secondary));
+    border-radius: 10px !important;
+}
+.nx-vpn .nx-tab {
+    padding: 8px 14px;
+    border: 1px solid transparent;
+    border-radius: 8px !important;
+    background: transparent;
+    color: var(--txt-dim, var(--text-secondary));
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.nx-vpn .nx-tab:hover {
+    color: var(--txt-bright, var(--text-primary));
+    background: var(--bg-3, var(--bg-tertiary));
+}
+.nx-vpn .nx-tab.active {
+    background: var(--accent, var(--primary-color));
+    color: #04120b;
+    border-color: var(--accent, var(--primary-color));
+}
+.nx-vpn .nx-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+}
+.nx-vpn .nx-section {
+    background: var(--bg-2, var(--bg-primary));
+    border: 1px solid var(--stroke, var(--border-color));
+    border-radius: 12px !important;
+    padding: 16px;
+}
+.nx-vpn .nx-section-head {
+    margin-bottom: 12px;
+}
+.nx-vpn .nx-section-head h3 {
+    margin: 0;
+    font-size: 13px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--accent, var(--primary-color));
+}
+.nx-vpn .nx-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+}
+.nx-vpn .nx-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+.nx-vpn .nx-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 10px;
+}
+.nx-vpn .nx-field label {
+    font-size: 11px;
+    color: var(--txt-dim, var(--text-secondary));
+}
+.nx-vpn .nx-field input,
+.nx-vpn .nx-field select,
+.nx-vpn .nx-field textarea {
+    width: 100%;
+    background: var(--bg-1, var(--bg-primary));
+    color: var(--txt-bright, var(--text-primary));
+    border: 1px solid var(--stroke, var(--border-color));
+    border-radius: 8px !important;
+    padding: 8px 10px;
+    font-size: 12px;
+}
+.nx-vpn .nx-field input:focus,
+.nx-vpn .nx-field textarea:focus {
+    border-color: var(--accent, var(--primary-color));
+    outline: none;
+}
+.nx-vpn .nx-status {
+    font-size: 11px;
+    line-height: 1.5;
+    min-height: 18px;
+    white-space: pre-wrap;
+    padding: 8px 10px;
+    background: var(--bg-1, var(--bg-primary));
+    border-left: 3px solid var(--accent, var(--primary-color));
+    border-radius: 6px !important;
+}
+.nx-vpn .nx-config {
+    font-family: var(--mono, var(--font-mono));
+    font-size: 11px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 240px;
+    overflow: auto;
+    background: var(--bg-0, #050a18);
+    color: var(--txt, var(--text-primary));
+    border: 1px solid var(--stroke, var(--border-color));
+    border-radius: 8px !important;
+    padding: 12px;
+    margin: 0;
+}
+.nx-vpn .tag.ok { color: var(--ok, #34d399); border-color: var(--ok, #34d399); }
+.nx-vpn .tag.warn { color: var(--warn, #fbbf24); border-color: var(--warn, #fbbf24); }
+.nx-vpn .tag.bad { color: var(--danger, #fb7185); border-color: var(--danger, #fb7185); }

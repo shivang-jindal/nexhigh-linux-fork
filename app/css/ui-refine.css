@@ -1,0 +1,150 @@
+/* ============================================================
+   NexHigh UI Refinement — detailed spacing, rhythm and states
+   ------------------------------------------------------------
+   Loaded after edition layouts, before global typography.
+   Presentation only; no behaviour changes.
+   ============================================================ */
+
+/* Calm, consistent surfaces */
+.win {
+    overflow: hidden !important;
+}
+.win-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.win-body .card + .card {
+    margin-top: 2px;
+}
+.card {
+    line-height: 1.55;
+}
+.card h3, .card-header {
+    margin-bottom: 8px;
+}
+
+/* Title bars stay legible in every edition/layout */
+.win-titlebar {
+    min-height: 30px;
+    gap: 6px;
+}
+.win-titlebar .win-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.win-btn {
+    opacity: .8;
+    transition: opacity .15s ease, background .15s ease;
+}
+.win-titlebar:hover .win-btn {
+    opacity: 1;
+}
+
+/* Consistent interactive states */
+.btn {
+    white-space: nowrap;
+}
+.btn:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--accent-2, var(--primary-light, #60a5fa)) !important;
+    outline-offset: 2px;
+}
+.btn:disabled,
+input:disabled,
+textarea:disabled,
+select:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+/* Forms breathe: labels, help text and groups */
+label {
+    font-weight: 500;
+}
+input, textarea, select {
+    line-height: 1.45;
+}
+textarea {
+    min-height: 64px;
+}
+.row {
+    flex-wrap: wrap;
+}
+
+/* Lists, tables and logs */
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+th, td {
+    padding: 7px 9px;
+    text-align: left;
+    border-bottom: 1px solid var(--stroke, var(--border-color));
+}
+th {
+    color: var(--accent, var(--primary-color));
+    font-weight: 600;
+}
+pre, code, .mono {
+    font-size: .92em;
+}
+pre {
+    overflow: auto;
+    max-width: 100%;
+}
+
+/* Scrollbars follow the active palette */
+::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: var(--stroke-2, var(--border-color));
+    border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--accent, var(--primary-color));
+}
+
+/* Start menu grid stays tidy at any width */
+#startMenu .sm-cat {
+    margin-bottom: 12px;
+}
+#startMenu .sm-item {
+    gap: 4px;
+}
+#startMenu .sm-item small {
+    opacity: .8;
+}
+
+/* Reduced motion is respected everywhere */
+@media (prefers-reduced-motion: reduce) {
+    .btn, .win, .win-btn, .dock-item {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+/* Print-friendly reports */
+@media print {
+    #topbar, #dock, #startMenu, .win-titlebar, .mascot-note, .toast {
+        display: none !important;
+    }
+    body {
+        background: #fff !important;
+        color: #111 !important;
+    }
+    .win, .card {
+        box-shadow: none !important;
+        border: 1px solid #bbb !important;
+        break-inside: avoid;
+    }
+}

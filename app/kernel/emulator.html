@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NexHigh Kernel — x86 emulator</title>
+<style>
+  body { background:#0a0d0a; color:#9aa4a2; font-family:ui-monospace,'Cascadia Mono',Consolas,monospace;
+         display:flex; flex-direction:column; align-items:center; padding:24px; }
+  h1 { color:#c9f0d9; font-weight:600; font-size:16px; letter-spacing:2px; }
+  .screen { border:4px solid #2f4237; background:#000; width:730px; padding:8px; }
+  .screen div { white-space: pre; font: 13px/13px ui-monospace,'Cascadia Mono',Consolas,monospace; color:#c8d8ce; height:13px; }
+  .keys { margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  button { background:#14201a; color:#c9f0d9; border:1px solid #2f4237; padding:7px 14px;
+           font-family:inherit; cursor:pointer; border-radius:6px; }
+  button:hover { border-color:#4c7a5d; }
+  .note { margin-top:14px; max-width:720px; color:#6f7c76; font-size:12px; line-height:1.5; }
+  .status { color:#8fae9c; margin-top:8px; font-size:12px; }
+</style>
+</head>
+<body>
+<h1>NexHigh Linux — native x86 kernel running in an emulator</h1>
+
+<div id="screen" class="screen"></div>
+
+<div class="keys">
+  <button onclick="machine.send_key(13)">⏎ Enter</button>
+  <button onclick="machine.send_key(32)">Space</button>
+  <button onclick="machine.keyboard_send_text('ver\n')">ver</button>
+  <button onclick="machine.keyboard_send_text('about\n')">about</button>
+  <button onclick="machine.keyboard_send_text('whoami\n')">whoami</button>
+  <button onclick="machine.keyboard_send_text('uptime\n')">uptime</button>
+  <button onclick="machine.keyboard_send_text('panic\n')">panic (real #DE fault!)</button>
+  <button onclick="machine.keyboard_send_text('reboot\n')">reboot</button>
+</div>
+
+<div class="status" id="stat">running…</div>
+<div class="note">
+  This is the <b>actual 32 KB raw kernel image</b> (<code>kernel/nexhigh-kernel.img</code>) we assembled from
+  <code>boot.asm</code> — a 512-byte MBR bootloader that reads the rest of the image off the disk with
+  BIOS int 13h, loads a flat GDT, sets the CR0.PE bit and jumps to 32-bit protected mode. The kernel
+  then talks to VGA text memory (0xB8000) and the PS/2 controller (ports 0x64/0x60) directly — no
+  libc, no JS, no shortcuts. v86 interprets the x86 instructions honestly; if our kernel is buggy, you
+  will see triple faults, exactly like on bare metal.
+</div>
+
+<script src="libv86.js"></script>
+<script src="local-bootdata.js"></script>
+<script>
+"use strict";
+let machine = null;
+window.__faults = [];
+window.addEventListener("error", e => { window.__faults.push("JS: " + (e.message || "unknown")); });
+
+// base64 -> ArrayBuffer (lets this page boot from a plain double-click, no HTTP server)
+function b64buf(s){
+  const bin = atob(s);
+  const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u.buffer;
+}
+
+function boot(){
+  let floppy, bios, vga;
+  if (window.NX_LOCAL_BOOT) {
+    floppy = b64buf(window.NX_LOCAL_BOOT.floppy);
+    bios   = { buffer: b64buf(window.NX_LOCAL_BOOT.bios) };
+    vga    = { buffer: b64buf(window.NX_LOCAL_BOOT.vga) };
+    bootNow(floppy, bios, vga);
+  } else {
+    fetch("nexhigh-floppy.img").then(r => r.arrayBuffer()).then(img =>
+      bootNow(img, { url: "bios/seabios.bin" }, { url: "bios/vgabios.bin" }));
+  }
+}
+
+function bootNow(img, bios, vga){
+    machine = new V86({
+      wasm_path: "v86.wasm",
+      memory_size: 64 * 1024 * 1024,
+      vga_memory_size: 8 * 1024 * 1024,
+      screen_container: document.getElementById("screen"),
+      bios,
+      vga_bios: vga,
+      fda: { buffer: img },
+      autostart: true,
+      boot_order: 0x321,     // floppy → hd → cd
+      cpu_exception_hook(cause, break_at_interrupt){
+        window.__faults.push({cause, break_at_interrupt});
+        if(window.__faults.length < 4)
+          console.warn("[nexhigh] CPU exception:", cause);
+        return false;
+      },
+    });
+}
+
+window.addEventListener("load", () => boot());
+</script>
+</body>
+</html>

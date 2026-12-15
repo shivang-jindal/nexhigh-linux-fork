@@ -1,0 +1,650 @@
+     1                                  ; ==========================================================================
+     2                                  ; NexHigh Linux — hobby kernel v0.1 "Halcyon"
+     3                                  ; Real x86 MBR bootloader + 32-bit protected-mode kernel + native nexsh
+     4                                  ; Build: nasm -f bin boot.asm -o nexhigh-kernel.img
+     5                                  ; ==========================================================================
+     6                                  [org 0x7C00]
+     7                                  [bits 16]
+     8                                  
+     9                                  CODE_SEG equ 0x08
+    10                                  DATA_SEG equ 0x10
+    11                                  
+    12                                  ; ============================ STAGE 1 (MBR) ============================
+    13                                  start:
+    14 00000000 FA                          cli
+    15 00000001 31C0                        xor ax, ax
+    16 00000003 8ED8                        mov ds, ax
+    17 00000005 8EC0                        mov es, ax
+    18 00000007 8ED0                        mov ss, ax
+    19 00000009 BC007C                      mov sp, 0x7C00
+    20 0000000C FB                          sti
+    21                                  
+    22 0000000D 8816[BC00]                  mov [boot_drive], dl          ; BIOS passes boot device in DL
+    23 00000011 88160005                    mov byte [0x500], dl          ; stash for protected-mode stage
+    24                                  
+    25                                      ; --- load stage 2: sectors 2..64 -> 0x7E00 ---
+    26 00000015 B402                        mov ah, 0x02                  ; BIOS read sectors
+    27 00000017 B03F                        mov al, 63                    ; count
+    28 00000019 B500                        mov ch, 0                     ; cylinder 0
+    29 0000001B B102                        mov cl, 2                     ; start sector 2
+    30 0000001D B600                        mov dh, 0                     ; head 0
+    31 0000001F 8A16[BC00]                  mov dl, [boot_drive]
+    32 00000023 BB007E                      mov bx, 0x7E00                ; dest
+    33 00000026 CD13                        int 0x13
+    34 00000028 7221                        jc disk_error
+    35                                  
+    36 0000002A BE[6000]                    mov si, msg_rm
+    37 0000002D E82400                      call rm_print
+    38                                  
+    39                                      ; --- A20 (fast gate) ---
+    40 00000030 E492                        in al, 0x92
+    41 00000032 0C02                        or al, 2
+    42 00000034 E692                        out 0x92, al
+    43                                  
+    44                                      ; --- real mode -> protected mode ---
+    45 00000036 FA                          cli
+    46 00000037 0F0116[D800]                lgdt [gdt_descriptor]
+    47 0000003C 0F20C0                      mov eax, cr0
+    48 0000003F 6683C801                    or eax, 1
+    49 00000043 0F22C0                      mov cr0, eax
+    50 00000046 EA[0002]0800                jmp CODE_SEG:prot_start
+    51                                  
+    52                                  disk_error:
+    53 0000004B BE[9800]                    mov si, msg_diskerr
+    54 0000004E E80300                      call rm_print
+    55                                  .die:
+    56 00000051 F4                          hlt
+    57 00000052 EBFD                        jmp .die
+    58                                  
+    59                                  rm_print:
+    60 00000054 AC                          lodsb
+    61 00000055 08C0                        or al, al
+    62 00000057 7406                        jz .done
+    63 00000059 B40E                        mov ah, 0x0E
+    64 0000005B CD10                        int 0x10
+    65 0000005D EBF5                        jmp rm_print
+    66                                  .done:
+    67 0000005F C3                          ret
+    68                                  
+    69 00000060 0D0A4E657848696768-     msg_rm:      db 13,10,"NexHigh stage 1: sectors loaded, entering ring 0...",13,10,0
+    69 00000069 20737461676520313A-
+    69 00000072 20736563746F727320-
+    69 0000007B 6C6F616465642C2065-
+    69 00000084 6E746572696E672072-
+    69 0000008D 696E6720302E2E2E0D-
+    69 00000096 0A00               
+    70 00000098 4E6578486967682073-     msg_diskerr: db "NexHigh stage 1: DISK READ FAILED",13,10,0
+    70 000000A1 7461676520313A2044-
+    70 000000AA 49534B205245414420-
+    70 000000B3 4641494C45440D0A00 
+    71                                  
+    72 000000BC 00                      boot_drive: db 0
+    73                                  
+    74                                  ; ---------------- GDT ----------------
+    75 000000BD 90<rep 3h>              align 8
+    76                                  gdt:
+    77 000000C0 0000000000000000            dq 0
+    78 000000C8 FFFF0000009ACF00            dq 0x00CF9A000000FFFF         ; flat code, ring 0
+    79 000000D0 FFFF00000092CF00            dq 0x00CF92000000FFFF         ; flat data, ring 0
+    80                                  gdt_end:
+    81                                  gdt_descriptor:
+    82 000000D8 1700                        dw gdt_end - gdt - 1
+    83 000000DA [C0000000]                  dd gdt
+    84                                  
+    85 000000DE 00<rep 120h>            times 510-($-$$) db 0
+    86 000001FE 55AA                    dw 0xAA55
+    87                                  
+    88                                  ; NOTE: stage 2 begins here. NASM computes its address as 0x7C00+512=0x7E00,
+    89                                  ; and stage 1 loads the sectors at 0x7E00 — addresses line up byte-for-byte.
+    90                                  
+    91                                  ; ============================ STAGE 2 (kernel) ============================
+    92                                  [bits 32]
+    93                                  prot_start:
+    94 00000200 66B81000                    mov ax, DATA_SEG
+    95 00000204 8ED8                        mov ds, ax
+    96 00000206 8EC0                        mov es, ax
+    97 00000208 8EE0                        mov fs, ax
+    98 0000020A 8EE8                        mov gs, ax
+    99 0000020C 8ED0                        mov ss, ax
+   100 0000020E BC007C0000                  mov esp, 0x7C00
+   101                                  
+   102 00000213 E802030000                  call kcls
+   103 00000218 BE[1D070000]                mov esi, msg_banner
+   104 0000021D E825030000                  call kprint
+   105 00000222 BE[58070000]                mov esi, msg_rings
+   106 00000227 E81B030000                  call kprint
+   107 0000022C E81B000000                  call show_cpu
+   108 00000231 BE[A9070000]                mov esi, msg_hint
+   109 00000236 E80C030000                  call kprint
+   110 0000023B E827030000                  call newline
+   111 00000240 E84C030000                  call kprompt
+   112                                  
+   113                                  .shell:
+   114 00000245 E846000000                  call poll_key
+   115 0000024A EBF9                        jmp .shell
+   116                                  
+   117                                  ; ---------------- CPUID vendor ----------------
+   118                                  show_cpu:
+   119 0000024C 50                          push eax
+   120 0000024D 53                          push ebx
+   121 0000024E 51                          push ecx
+   122 0000024F 52                          push edx
+   123 00000250 31C0                        xor eax, eax
+   124 00000252 0FA2                        cpuid
+   125 00000254 BE[83020000]                mov esi, cpubuf
+   126 00000259 891E                        mov [esi], ebx
+   127 0000025B 895604                      mov [esi+4], edx
+   128 0000025E 894E08                      mov [esi+8], ecx
+   129 00000261 C6460C00                    mov byte [esi+12], 0
+   130 00000265 BE[9C070000]                mov esi, msg_cpu
+   131 0000026A E8D8020000                  call kprint
+   132 0000026F BE[83020000]                mov esi, cpubuf
+   133 00000274 E8CE020000                  call kprint
+   134 00000279 E8E9020000                  call newline
+   135 0000027E 5A                          pop edx
+   136 0000027F 59                          pop ecx
+   137 00000280 5B                          pop ebx
+   138 00000281 58                          pop eax
+   139 00000282 C3                          ret
+   140 00000283 00<rep Dh>              cpubuf: times 13 db 0
+   141                                  
+   142                                  ; ---------------- PS/2 keyboard ----------------
+   143                                  poll_key:
+   144 00000290 E464                        in al, 0x64                   ; controller status
+   145 00000292 A801                        test al, 1
+   146 00000294 7474                        jz .none
+   147 00000296 E460                        in al, 0x60                   ; scancode
+   148 00000298 3C2A                        cmp al, 0x2A                  ; LShift make
+   149 0000029A 746F                        je .shon
+   150 0000029C 3C36                        cmp al, 0x36                  ; RShift make
+   151 0000029E 746B                        je .shon
+   152 000002A0 3CAA                        cmp al, 0xAA                  ; LShift break
+   153 000002A2 746F                        je .shoff
+   154 000002A4 3CB6                        cmp al, 0xB6                  ; RShift break
+   155 000002A6 746B                        je .shoff
+   156 000002A8 3C1C                        cmp al, 0x1C                  ; Enter
+   157 000002AA 7445                        je .enter
+   158 000002AC 3C0E                        cmp al, 0x0E                  ; Backspace
+   159 000002AE 7435                        je .bs
+   160 000002B0 3C80                        cmp al, 0x80                  ; ignore all break codes
+   161 000002B2 7356                        jae .none
+   162 000002B4 3C40                        cmp al, 0x40                  ; bounds
+   163 000002B6 7352                        jae .none
+   164 000002B8 0FB6D8                      movzx ebx, al
+   165 000002BB 0FB683[74060000]            movzx eax, byte [scancode_map + ebx]
+   166 000002C2 08C0                        or al, al
+   167 000002C4 7444                        jz .none
+   168 000002C6 803D[C0060000]01            cmp byte [shift_on], 1
+   169 000002CD 750A                        jne .store
+   170 000002CF 3C61                        cmp al, 'a'
+   171 000002D1 7206                        jb .store
+   172 000002D3 3C7A                        cmp al, 'z'
+   173 000002D5 7702                        ja .store
+   174 000002D7 2C20                        sub al, 32
+   175                                  .store:
+   176 000002D9 E8BE020000                  call kputc                    ; echo typed char
+   177 000002DE E838000000                  call pushbuf
+   178 000002E3 EB25                        jmp .none
+   179                                  .bs:
+   180 000002E5 E8F2020000                  call kbs                      ; erase on screen
+   181 000002EA E84B000000                  call popbuf
+   182 000002EF EB19                        jmp .none
+   183                                  .enter:
+   184 000002F1 E871020000                  call newline
+   185 000002F6 E84F000000                  call do_cmd
+   186 000002FB C705[BC060000]0000-         mov dword [keylen], 0
+   186 00000303 0000               
+   187 00000305 E887020000                  call kprompt
+   188                                  .none:
+   189 0000030A C3                          ret
+   190                                  .shon:
+   191 0000030B C605[C0060000]01            mov byte [shift_on], 1
+   192 00000312 C3                          ret
+   193                                  .shoff:
+   194 00000313 C605[C0060000]00            mov byte [shift_on], 0
+   195 0000031A C3                          ret
+   196                                  
+   197                                  pushbuf:                          ; AL = char, preserved here
+   198 0000031B 53                          push ebx
+   199 0000031C 51                          push ecx
+   200 0000031D 8B0D[BC060000]              mov ecx, [keylen]
+   201 00000323 83F946                      cmp ecx, 70
+   202 00000326 730F                        jae .full
+   203 00000328 BB[C1060000]                mov ebx, keybuf
+   204 0000032D 01CB                        add ebx, ecx
+   205 0000032F 8803                        mov [ebx], al
+   206 00000331 FF05[BC060000]              inc dword [keylen]
+   207                                  .full:
+   208 00000337 59                          pop ecx
+   209 00000338 5B                          pop ebx
+   210 00000339 C3                          ret
+   211                                  
+   212                                  popbuf:
+   213 0000033A A1[BC060000]                mov eax, [keylen]
+   214 0000033F 85C0                        test eax, eax
+   215 00000341 7406                        jz .empty
+   216 00000343 48                          dec eax
+   217 00000344 A3[BC060000]                mov [keylen], eax
+   218                                  .empty:
+   219 00000349 C3                          ret
+   220                                  
+   221                                  ; ---------------- command dispatcher ----------------
+   222                                  do_cmd:
+   223 0000034A 8B0D[BC060000]              mov ecx, [keylen]
+   224 00000350 85C9                        test ecx, ecx
+   225 00000352 0F84F0000000                jz .empty
+   226 00000358 BE[C1060000]                mov esi, keybuf
+   227 0000035D 31D2                        xor edx, edx
+   228                                  .split:
+   229 0000035F 39CA                        cmp edx, ecx
+   230 00000361 7319                        jae .split_done
+   231 00000363 8A0416                      mov al, [esi + edx]
+   232 00000366 3C20                        cmp al, ' '
+   233 00000368 7412                        je .split_done
+   234 0000036A 3C00                        cmp al, 0
+   235 0000036C 740E                        je .split_done
+   236 0000036E 8882[09070000]              mov [cmdbuf + edx], al
+   237 00000374 42                          inc edx
+   238 00000375 83FA0F                      cmp edx, 15
+   239 00000378 7302                        jae .split_done
+   240 0000037A EBE3                        jmp .split
+   241                                  .split_done:
+   242 0000037C C682[09070000]00            mov byte [cmdbuf + edx], 0
+   243                                      ; args start after the first space
+   244 00000383 39CA                        cmp edx, ecx
+   245 00000385 7301                        jae .noargs
+   246 00000387 46                          inc esi                        ; past the space
+   247                                  .noargs:
+   248 00000388 8935[19070000]              mov [argptr], esi
+   249                                  
+   250 0000038E BF[86090000]                mov edi, c_help
+   251 00000393 E85F010000                  call veq
+   252 00000398 0F82AB000000                jc .help
+   253 0000039E BF[8B090000]                mov edi, c_clear
+   254 000003A3 E84F010000                  call veq
+   255 000003A8 0F82A6000000                jc .clear
+   256 000003AE BF[91090000]                mov edi, c_echo
+   257 000003B3 E83F010000                  call veq
+   258 000003B8 0F829C000000                jc .echo
+   259 000003BE BF[96090000]                mov edi, c_ver
+   260 000003C3 E82F010000                  call veq
+   261 000003C8 0F829D000000                jc .ver
+   262 000003CE BF[9A090000]                mov edi, c_about
+   263 000003D3 E81F010000                  call veq
+   264 000003D8 0F8298000000                jc .about
+   265 000003DE BF[A0090000]                mov edi, c_whoami
+   266 000003E3 E80F010000                  call veq
+   267 000003E8 0F8293000000                jc .whoami
+   268 000003EE BF[A7090000]                mov edi, c_uptime
+   269 000003F3 E8FF000000                  call veq
+   270 000003F8 0F828E000000                jc .uptime
+   271 000003FE BF[AE090000]                mov edi, c_panic
+   272 00000403 E8EF000000                  call veq
+   273 00000408 0F82BC000000                jc .panic
+   274 0000040E BF[B4090000]                mov edi, c_reboot
+   275 00000413 E8DF000000                  call veq
+   276 00000418 0F82C0000000                jc .reboot
+   277 0000041E BF[BB090000]                mov edi, c_halt
+   278 00000423 E8CF000000                  call veq
+   279 00000428 0F82BC000000                jc .halt
+   280                                  
+   281 0000042E BE[E7080000]                mov esi, msg_unknown
+   282 00000433 E80F010000                  call kprint
+   283 00000438 BE[09070000]                mov esi, cmdbuf
+   284 0000043D E805010000                  call kprint
+   285 00000442 E820010000                  call newline
+   286 00000447 C3                          ret
+   287                                  .empty:
+   288 00000448 C3                          ret
+   289                                  .help:
+   290 00000449 BE[C5070000]                mov esi, msg_help
+   291 0000044E E8F4000000                  call kprint
+   292 00000453 C3                          ret
+   293                                  .clear:
+   294 00000454 E8C1000000                  call kcls
+   295 00000459 C3                          ret
+   296                                  .echo:
+   297 0000045A 8B35[19070000]              mov esi, [argptr]
+   298 00000460 E8E2000000                  call kprint
+   299 00000465 E8FD000000                  call newline
+   300 0000046A C3                          ret
+   301                                  .ver:
+   302 0000046B BE[03080000]                mov esi, msg_ver
+   303 00000470 E8D2000000                  call kprint
+   304 00000475 C3                          ret
+   305                                  .about:
+   306 00000476 BE[56080000]                mov esi, msg_about
+   307 0000047B E8C7000000                  call kprint
+   308 00000480 C3                          ret
+   309                                  .whoami:
+   310 00000481 BE[C4080000]                mov esi, msg_whoami
+   311 00000486 E8BC000000                  call kprint
+   312 0000048B C3                          ret
+   313                                  .uptime:
+   314 0000048C A16C040000                  mov eax, [0x46C]               ; BIOS tick counter (≈18.2/s)
+   315 00000491 3D44040000                  cmp eax, 1092                  ; about a minute?
+   316 00000496 7219                        jb .secs
+   317 00000498 B944040000                  mov ecx, 1092
+   318 0000049D 31D2                        xor edx, edx
+   319 0000049F F7F1                        div ecx                        ; eax = minutes
+   320 000004A1 E89C010000                  call print_num
+   321 000004A6 BE[02090000]                mov esi, msg_min
+   322 000004AB E897000000                  call kprint
+   323 000004B0 C3                          ret
+   324                                  .secs:
+   325 000004B1 B912000000                  mov ecx, 18
+   326 000004B6 31D2                        xor edx, edx
+   327 000004B8 F7F1                        div ecx                        ; eax = seconds
+   328 000004BA E883010000                  call print_num
+   329 000004BF BE[12090000]                mov esi, msg_sec
+   330 000004C4 E87E000000                  call kprint
+   331 000004C9 C3                          ret
+   332                                  .panic:
+   333 000004CA BE[22090000]                mov esi, msg_panic
+   334 000004CF E873000000                  call kprint
+   335 000004D4 66B80100                    mov ax, 1
+   336 000004D8 6631DB                      xor bx, bx
+   337 000004DB 66F7F3                      div bx                         ; DX:AX/BX with garbage DX → quotient overflow → #DE
+   338                                  .reboot:
+   339 000004DE E858010000                  call wait_64
+   340 000004E3 B0FE                        mov al, 0xFE
+   341 000004E5 E664                        out 0x64, al                   ; 8042 pulse reset line
+   342                                  .hang2:
+   343 000004E7 F4                          hlt
+   344 000004E8 EBFD                        jmp .hang2
+   345                                  .halt:
+   346 000004EA BE[5C090000]                mov esi, msg_halt
+   347 000004EF E853000000                  call kprint
+   348                                  .hang3:
+   349 000004F4 F4                          hlt
+   350 000004F5 EBFD                        jmp .hang3
+   351                                  
+   352                                  ; ---------------- veq: cmdbuf equals zero-terminated word at edi? ----------------
+   353                                  veq:
+   354 000004F7 BE[09070000]                mov esi, cmdbuf
+   355 000004FC 31D2                        xor edx, edx
+   356                                  .next:
+   357 000004FE 8A0416                      mov al, [esi + edx]
+   358 00000501 8A2417                      mov ah, [edi + edx]
+   359 00000504 08C0                        or al, al
+   360 00000506 7407                        jz .endword
+   361 00000508 38E0                        cmp al, ah
+   362 0000050A 750C                        jne .no
+   363 0000050C 42                          inc edx
+   364 0000050D EBEF                        jmp .next
+   365                                  .endword:
+   366 0000050F 8A2417                      mov ah, [edi + edx]
+   367 00000512 08E4                        or ah, ah
+   368 00000514 7502                        jnz .no
+   369 00000516 F9                          stc
+   370 00000517 C3                          ret
+   371                                  .no:
+   372 00000518 F8                          clc
+   373 00000519 C3                          ret
+   374                                  
+   375                                  ; ---------------- VGA text console ----------------
+   376                                  kcls:
+   377 0000051A BF00800B00                  mov edi, 0xB8000
+   378 0000051F B9D0070000                  mov ecx, 80*25
+   379 00000524 B820070000                  mov eax, 0x0720                ; attr 0x07 (grey on black) + space
+   380                                  .fill:
+   381 00000529 668907                      mov [edi], ax
+   382 0000052C 83C702                      add edi, 2
+   383 0000052F 49                          dec ecx
+   384 00000530 75F7                        jnz .fill
+   385 00000532 C705[B4060000]0000-         mov dword [cur_col], 0
+   385 0000053A 0000               
+   386 0000053C C705[B8060000]0000-         mov dword [cur_row], 0
+   386 00000544 0000               
+   387 00000546 C3                          ret
+   388                                  
+   389                                  kprint:                            ; esi → C string
+   390 00000547 AC                          lodsb
+   391 00000548 08C0                        or al, al
+   392 0000054A 740F                        jz .done
+   393 0000054C 3C0D                        cmp al, 13
+   394 0000054E 740C                        je kcr
+   395 00000550 3C0A                        cmp al, 10
+   396 00000552 7413                        je newline
+   397 00000554 E843000000                  call kputc
+   398 00000559 EBEC                        jmp kprint
+   399                                  .done:
+   400 0000055B C3                          ret
+   401                                  
+   402                                  kcr:                               ; carriage return only
+   403 0000055C C705[B4060000]0000-         mov dword [cur_col], 0
+   403 00000564 0000               
+   404 00000566 C3                          ret
+   405                                  
+   406                                  newline:
+   407 00000567 C705[B4060000]0000-         mov dword [cur_col], 0
+   407 0000056F 0000               
+   408 00000571 FF05[B8060000]              inc dword [cur_row]
+   409 00000577 A1[B8060000]                mov eax, [cur_row]
+   410 0000057C 83F819                      cmp eax, 25
+   411 0000057F 720F                        jb .ok
+   412 00000581 E883000000                  call kscroll
+   413 00000586 C705[B8060000]1800-         mov dword [cur_row], 24
+   413 0000058E 0000               
+   414                                  .ok:
+   415 00000590 C3                          ret
+   416                                  
+   417                                  kprompt:
+   418 00000591 BE[D4080000]                mov esi, msg_prompt
+   419 00000596 E8ACFFFFFF                  call kprint
+   420 0000059B C3                          ret
+   421                                  
+   422                                  kputc:                             ; AL = char
+   423 0000059C 53                          push ebx
+   424 0000059D 50                          push eax
+   425 0000059E 8B1D[B8060000]              mov ebx, [cur_row]
+   426 000005A4 6BDB50                      imul ebx, 80
+   427 000005A7 031D[B4060000]              add ebx, [cur_col]
+   428 000005AD D1E3                        shl ebx, 1
+   429 000005AF 81C300800B00                add ebx, 0xB8000
+   430 000005B5 6658                        pop ax
+   431 000005B7 B407                        mov ah, 0x07
+   432 000005B9 668903                      mov [ebx], ax
+   433 000005BC FF05[B4060000]              inc dword [cur_col]
+   434 000005C2 833D[B4060000]50            cmp dword [cur_col], 80
+   435 000005C9 720F                        jb .ok
+   436 000005CB C705[B4060000]0000-         mov dword [cur_col], 0
+   436 000005D3 0000               
+   437 000005D5 E88DFFFFFF                  call newline
+   438                                  .ok:
+   439 000005DA 5B                          pop ebx
+   440 000005DB C3                          ret
+   441                                  
+   442                                  kbs:                               ; erase char and step back
+   443 000005DC A1[B4060000]                mov eax, [cur_col]
+   444 000005E1 85C0                        test eax, eax
+   445 000005E3 7423                        jz .edge
+   446 000005E5 FF0D[B4060000]              dec dword [cur_col]
+   447 000005EB 8B1D[B8060000]              mov ebx, [cur_row]
+   448 000005F1 6BDB50                      imul ebx, 80
+   449 000005F4 031D[B4060000]              add ebx, [cur_col]
+   450 000005FA D1E3                        shl ebx, 1
+   451 000005FC 81C300800B00                add ebx, 0xB8000
+   452 00000602 66C7032007                  mov word [ebx], 0x0720
+   453 00000607 C3                          ret
+   454                                  .edge:
+   455 00000608 C3                          ret
+   456                                  
+   457                                  kscroll:
+   458 00000609 BEA0800B00                  mov esi, 0xB8000 + 160         ; row 1
+   459 0000060E BF00800B00                  mov edi, 0xB8000               ; row 0
+   460 00000613 B980070000                  mov ecx, 80*24
+   461                                  .copy:
+   462 00000618 668B06                      mov ax, [esi]
+   463 0000061B 668907                      mov [edi], ax
+   464 0000061E 46                          inc esi
+   465 0000061F 47                          inc edi
+   466 00000620 49                          dec ecx
+   467 00000621 75F5                        jnz .copy
+   468 00000623 BF008F0B00                  mov edi, 0xB8000 + 160*24
+   469 00000628 B950000000                  mov ecx, 80
+   470 0000062D 66B82007                    mov ax, 0x0720
+   471                                  .clr:
+   472 00000631 668907                      mov [edi], ax
+   473 00000634 83C702                      add edi, 2
+   474 00000637 49                          dec ecx
+   475 00000638 75F7                        jnz .clr
+   476 0000063A C3                          ret
+   477                                  
+   478                                  wait_64:
+   479 0000063B E464                        in al, 0x64
+   480 0000063D A802                        test al, 2
+   481 0000063F 75FA                        jnz wait_64
+   482 00000641 C3                          ret
+   483                                  
+   484                                  print_num:                         ; eax → decimal
+   485 00000642 53                          push ebx
+   486 00000643 51                          push ecx
+   487 00000644 57                          push edi
+   488 00000645 BB0A000000                  mov ebx, 10
+   489 0000064A 31FF                        xor edi, edi
+   490 0000064C 85C0                        test eax, eax
+   491 0000064E 750B                        jnz .divloop
+   492 00000650 66B83000                    mov ax, '0'
+   493 00000654 E843FFFFFF                  call kputc
+   494 00000659 EB15                        jmp .popdone
+   495                                  .divloop:
+   496 0000065B 31D2                        xor edx, edx
+   497 0000065D F7F3                        div ebx
+   498 0000065F 52                          push edx
+   499 00000660 47                          inc edi
+   500 00000661 85C0                        test eax, eax
+   501 00000663 75F6                        jnz .divloop
+   502                                  .emit:
+   503 00000665 58                          pop eax
+   504 00000666 0430                        add al, '0'
+   505 00000668 E82FFFFFFF                  call kputc
+   506 0000066D 4F                          dec edi
+   507 0000066E 75F5                        jnz .emit
+   508                                  .popdone:
+   509 00000670 5F                          pop edi
+   510 00000671 59                          pop ecx
+   511 00000672 5B                          pop ebx
+   512 00000673 C3                          ret
+   513                                  
+   514                                  ; ---------------- scancode → ASCII map (US layout) ----------------
+   515                                  scancode_map:                      ; indexed by make code, 0 = unmapped
+   516 00000674 0000                        db 0,0                         ; 00-01 (Esc unmapped)
+   517 00000676 313233343536373839-         db '1','2','3','4','5','6','7','8','9','0'      ; 02-0B
+   517 0000067F 30                 
+   518 00000680 2D3D0000                    db '-','=',0,0                                  ; 0C-0F (BS/tab handled)
+   519 00000684 71776572747975696F-         db 'q','w','e','r','t','y','u','i','o','p'      ; 10-19
+   519 0000068D 70                 
+   520 0000068E 5B5D00                      db '[',']',0                                   ; 1A-1C (1C enter)
+   521 00000691 00                          db 0                                           ; 1D ctrl
+   522 00000692 6173646667686A6B6C          db 'a','s','d','f','g','h','j','k','l'          ; 1E-26
+   523 0000069B 3B2760                      db ';',"'",'`'                                  ; 27-29
+   524 0000069E 00                          db 0                                           ; 2A LShift
+   525 0000069F 5C                          db '\'                                         ; 2B
+   526 000006A0 7A786376626E6D              db 'z','x','c','v','b','n','m'                  ; 2C-32
+   527 000006A7 2C2E2F                      db ',','.','/'                                 ; 33-35
+   528 000006AA 00                          db 0                                           ; 36 RShift
+   529 000006AB 2A                          db '*'                                         ; 37
+   530 000006AC 00                          db 0                                           ; 38 Alt
+   531 000006AD 20                          db ' '                                         ; 39 Space
+   532 000006AE 00                          db 0                                           ; 3A Caps
+   533 000006AF 0000000000                  db 0,0,0,0,0                                   ; 3B-3F
+   534                                  
+   535                                  ; ---------------- data ----------------
+   536 000006B4 00000000                cur_col:  dd 0
+   537 000006B8 00000000                cur_row:  dd 0
+   538 000006BC 00000000                keylen:   dd 0
+   539 000006C0 00                      shift_on: db 0
+   540 000006C1 00<rep 48h>             keybuf:   times 72 db 0
+   541 00000709 00<rep 10h>             cmdbuf:   times 16 db 0
+   542 00000719 00000000                argptr:   dd 0
+   543                                  
+   544 0000071D 4E657848696768204C-     msg_banner: db "NexHigh Linux x86 kernel 0.1 'Halcyon' — native ring 0",13,10,0
+   544 00000726 696E75782078383620-
+   544 0000072F 6B65726E656C20302E-
+   544 00000738 31202748616C63796F-
+   544 00000741 6E2720E28094206E61-
+   544 0000074A 746976652072696E67-
+   544 00000753 20300D0A00         
+   545 00000758 50726F746563746564-     msg_rings:  db "Protected mode: 32-bit, flat 4 GB, no paging. VGA/PS2 direct I/O.",13,10,0
+   545 00000761 206D6F64653A203332-
+   545 0000076A 2D6269742C20666C61-
+   545 00000773 7420342047422C206E-
+   545 0000077C 6F20706167696E672E-
+   545 00000785 205647412F50533220-
+   545 0000078E 64697265637420492F-
+   545 00000797 4F2E0D0A00         
+   546 0000079C 4350552076656E646F-     msg_cpu:    db "CPU vendor: ",0
+   546 000007A5 723A2000           
+   547 000007A9 54797065202768656C-     msg_hint:   db "Type 'help' for commands.",13,10,0
+   547 000007B2 702720666F7220636F-
+   547 000007BB 6D6D616E64732E0D0A-
+   547 000007C4 00                 
+   548 000007C5 636C65617220656368-     msg_help:   db "clear echo <text> ver about whoami uptime panic reboot halt",13,10,0
+   548 000007CE 6F203C746578743E20-
+   548 000007D7 7665722061626F7574-
+   548 000007E0 2077686F616D692075-
+   548 000007E9 7074696D652070616E-
+   548 000007F2 6963207265626F6F74-
+   548 000007FB 2068616C740D0A00   
+   549 00000803 6E7873682D6E617469-     msg_ver:    db "nxsh-native 0.1 'Halcyon' | asm-only kernel, no libc, no BIOS calls past stage 1",13,10,0
+   549 0000080C 766520302E31202748-
+   549 00000815 616C63796F6E27207C-
+   549 0000081E 2061736D2D6F6E6C79-
+   549 00000827 206B65726E656C2C20-
+   549 00000830 6E6F206C6962632C20-
+   549 00000839 6E6F2042494F532063-
+   549 00000842 616C6C732070617374-
+   549 0000084B 20737461676520310D-
+   549 00000854 0A00               
+   550 00000856 4D425220626F6F746C-     msg_about:  db "MBR bootloader + flat-protected-mode kernel written in NASM. This is a real CPU executing real ring-0 code.",13,10,0
+   550 0000085F 6F61646572202B2066-
+   550 00000868 6C61742D70726F7465-
+   550 00000871 637465642D6D6F6465-
+   550 0000087A 206B65726E656C2077-
+   550 00000883 72697474656E20696E-
+   550 0000088C 204E41534D2E205468-
+   550 00000895 697320697320612072-
+   550 0000089E 65616C204350552065-
+   550 000008A7 7865637574696E6720-
+   550 000008B0 7265616C2072696E67-
+   550 000008B9 2D3020636F64652E0D-
+   550 000008C2 0A00               
+   551 000008C4 726F6F742040207269-     msg_whoami: db "root @ ring 0",13,10,0
+   551 000008CD 6E6720300D0A00     
+   552 000008D4 5B726F6F74406E6578-     msg_prompt: db "[root@nexhigh ~]# ",0
+   552 000008DD 68696768207E5D2320-
+   552 000008E6 00                 
+   553 000008E7 6E657873683A20636F-     msg_unknown: db "nexsh: command not found: ",0
+   553 000008F0 6D6D616E64206E6F74-
+   553 000008F9 20666F756E643A2000 
+   554 00000902 206D696E7574652873-     msg_min:    db " minute(s) up",13,10,0
+   554 0000090B 292075700D0A00     
+   555 00000912 207365636F6E642873-     msg_sec:    db " second(s) up",13,10,0
+   555 0000091B 292075700D0A00     
+   556 00000922 696E766F6B696E6720-     msg_panic:  db "invoking deliberate divide-by-zero #DE fault... goodbye",13,10,0
+   556 0000092B 64656C696265726174-
+   556 00000934 65206469766964652D-
+   556 0000093D 62792D7A65726F2023-
+   556 00000946 4445206661756C742E-
+   556 0000094F 2E2E20676F6F646279-
+   556 00000958 650D0A00           
+   557 0000095C 68616C7465642E2049-     msg_halt:   db "halted. It is safe to close the window.",13,10,0
+   557 00000965 742069732073616665-
+   557 0000096E 20746F20636C6F7365-
+   557 00000977 207468652077696E64-
+   557 00000980 6F772E0D0A00       
+   558                                  
+   559 00000986 68656C7000              c_help:   db "help",0
+   560 0000098B 636C65617200            c_clear:  db "clear",0
+   561 00000991 6563686F00              c_echo:   db "echo",0
+   562 00000996 76657200                c_ver:    db "ver",0
+   563 0000099A 61626F757400            c_about:  db "about",0
+   564 000009A0 77686F616D6900          c_whoami: db "whoami",0
+   565 000009A7 757074696D6500          c_uptime: db "uptime",0
+   566 000009AE 70616E696300            c_panic:  db "panic",0
+   567 000009B4 7265626F6F7400          c_reboot: db "reboot",0
+   568 000009BB 68616C7400              c_halt:   db "halt",0
+   569                                  
+   570                                  ; pad image to a comfortable load size (63 sectors + MBR = 64 sectors total)
+   571 000009C0 00<rep 7640h>           times 64*512-($-$$) db 0

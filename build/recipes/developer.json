@@ -1,0 +1,15 @@
+{
+  "description": "developer — full developer workstation with bridges, packages, kernel and VPN setup",
+  "name": "developer",
+  "edition": "developer",
+  "mode": "developer",
+  "theme": "dark",
+  "hostname": "nexhigh-dev",
+  "bannerTitle": "NexHigh Fork — Developer",
+  "bootHint": "root / toor",
+  "osRelease": {
+    "VERSION": "1.0 (Fork Developer)",
+    "PRETTY_NAME": "NexHigh Fork — Developer"
+  },
+  "motd": "  Developer edition — full toolset. Every external action requires approval.\n"
+}

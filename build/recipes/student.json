@@ -1,0 +1,18 @@
+{
+  "description": "student — kiosk classroom edition with only learning and everyday offline tools",
+  "name": "student",
+  "edition": "student",
+  "mode": "student",
+  "theme": "dark",
+  "hostname": "classroom-student",
+  "bannerTitle": "NexHigh Classroom — Student",
+  "bootHint": "kiosk session — remove USB to exit",
+  "studentMode": true,
+  "studentName": "Student",
+  "allowlist": [],
+  "osRelease": {
+    "VERSION": "1.0 (Fork Student)",
+    "PRETTY_NAME": "NexHigh Fork — Student"
+  },
+  "motd": "  Student kiosk — monitor banner is visible. Remove USB or reboot to exit.\n"
+}

@@ -1,0 +1,13 @@
+
+# Added during GitHub backup
+node_modules/
+packaging/nexhigh-launcher/release/
+.env
+*.log
+
+# Large binaries and build images (GitHub backup)
+browser/nexus/Nexus.exe
+browser/nexus/dxcompiler.dll
+build/bootable/
+release/
+

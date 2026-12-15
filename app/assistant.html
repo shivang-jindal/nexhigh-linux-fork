@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>NexHigh Live Assistant — Nexus Companion</title>
+<style>
+body{margin:0;background:#000;color:#00ff66;font-family:monospace;height:100vh;display:flex;flex-direction:column}
+header{padding:10px 14px;border-bottom:1px solid #0f6a38;background:#001a0b}
+h1{font-size:14px;margin:0}small{color:#2f9e5c}
+#log{flex:1;overflow:auto;padding:12px}
+.msg{margin-bottom:10px;border-left:2px solid #0f6a38;padding-left:8px}
+.msg b{display:block;font-size:10px;color:#2f9e5c}
+.msg div{white-space:pre-wrap;font-size:12px}
+footer{padding:10px;border-top:1px solid #0f6a38;display:flex;gap:6px}
+input{flex:1;background:#000;color:#00ff66;border:1px solid #0f6a38;padding:8px}
+button{background:#000;color:#00ff66;border:1px solid #00ff66;padding:8px 14px;cursor:pointer}
+</style></head><body>
+<header><h1>Live Assistant — Nexus companion</h1><small>Local rules by default. Real model only with explicit consent in the OS.</small></header>
+<div id="log"></div>
+<footer><input id="q" placeholder="Ask the dino…"><button id="ask">Ask</button></footer>
+<script>
+function rules(q){var s=String(q||'').toLowerCase(),t=new Date();
+ if(/hello|hi|hey/.test(s))return 'Hey! Live Assistant here, ready to help!';
+ if(/time/.test(s))return 'Local time: '+t.toLocaleTimeString('en-GB',{hour12:false});
+ if(/date/.test(s))return 'Today: '+t.toLocaleDateString();
+ if(/who are you/.test(s))return 'I am the NexHigh Live Assistant — a talking dino with local rules and an optional real AI model.';
+ if(/joke/.test(s))return 'Why did the dino cross the road? To reach the other side of the firewall!';
+ return 'I am running local rules in Nexus. Enable the AI model in the OS for open-ended chat, or ask about time, date or jokes.';}
+function add(who,text){var d=document.createElement('div');d.className='msg';d.innerHTML='<b>'+who+'</b><div></div>';d.lastChild.textContent=text;document.getElementById('log').appendChild(d);}
+function ask(){var q=document.getElementById('q').value;if(!q)return;add('you',q);document.getElementById('q').value='';var a=rules(q);add('dino',a);
+ if('speechSynthesis' in window){try{var u=new SpeechSynthesisUtterance(a);speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}}
+document.getElementById('ask').onclick=ask;
+document.getElementById('q').addEventListener('keydown',function(e){if(e.key==='Enter')ask();});
+add('dino','Hi from Nexus! I am the Live Assistant companion. Ask me something.');
+</script></body></html>

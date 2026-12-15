@@ -1,0 +1,32 @@
+/* ============================================================
+ * ShellX — Settings, Run dialog, wallpaper gallery
+ * ============================================================ */
+.settings-wrap{display:flex;flex:1;min-height:0;gap:10px;}
+.set-nav{width:202px;flex-shrink:0;display:flex;flex-direction:column;gap:3px;
+  overflow:auto;border-right:1px solid var(--stroke);padding-right:6px;}
+.set-nav-item{display:flex;align-items:center;gap:9px;text-align:left;padding:8px 10px;
+  background:transparent;border:1px solid transparent;border-left:2px solid transparent;
+  color:var(--txt-dim);font-size:12px;}
+.set-nav-item:hover{background:var(--bg-3);color:var(--txt-bright);}
+.set-nav-item.active{background:var(--bg-4);color:var(--accent);border-left-color:var(--accent);}
+.set-content{flex:1;min-width:0;overflow:auto;display:flex;flex-direction:column;gap:10px;}
+.set-pane{flex-direction:column;gap:10px;display:none;}
+.set-pane:first-child{display:flex;}
+
+.wall-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:8px;}
+.wall-item{padding:6px;border:1px solid var(--stroke);background:var(--bg-3);cursor:pointer;}
+.wall-item:hover{border-color:var(--stroke-2);}
+.wall-item.sel{border-color:var(--accent);background:var(--bg-4);}
+.wall-thumb{height:74px;background-size:cover;background-position:center;border:1px solid var(--stroke);margin-bottom:5px;}
+.wall-item b{display:block;}
+
+.set-apps{max-height:300px;overflow:auto;margin-top:6px;}
+.run-modal{width:min(560px,96vw);}
+.run-results{margin-top:8px;max-height:280px;overflow:auto;border:1px solid var(--stroke);background:var(--bg-1);}
+.run-item{display:flex;align-items:center;gap:9px;padding:7px 9px;font-size:12px;cursor:pointer;
+  border-bottom:1px solid var(--stroke);}
+.run-item:hover,.run-item.sel{background:var(--bg-4);color:var(--accent);}
+.run-item small{margin-left:auto;color:var(--txt-dim);font-size:10px;}
+
+/* hidden-tab suspension: pause decorative animation, no data touched */
+body.nx-idle *{animation-play-state:paused !important;}

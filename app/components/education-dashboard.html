@@ -1,0 +1,304 @@
+<!-- NexHigh Education Dashboard Component -->
+<!-- Professional academic tools interface for Student/Teacher editions -->
+
+<div id="educationDashboard" class="edu-dashboard hidden">
+  <!-- Dashboard Header -->
+  <div class="dashboard-header">
+    <h2>NexHigh Academic Tools</h2>
+    <div class="dashboard-actions">
+      <button id="toggleEducationMode" class="btn btn-secondary sm">Toggle Mode</button>
+      <button id="exportAnalytics" class="btn btn-primary sm">Export Data</button>
+    </div>
+  </div>
+  
+  <!-- Education Status Banner -->
+  <div id="educationStatus" class="status-panel">
+    <div class="status-item">
+      <span class="label">Mode:</span>
+      <span id="currentMode" class="value">Student</span>
+    </div>
+    <div class="status-item">
+      <span class="label">Session:</span>
+      <span id="sessionId" class="value">Active</span>
+    </div>
+    <div class="status-item">
+      <span class="label">Monitoring:</span>
+      <span id="monitoringStatus" class="value indicator-green">Enabled</span>
+    </div>
+  </div>
+  
+  <!-- Tools Grid -->
+  <div class="tools-grid">
+    <!-- Advanced Calculator -->
+    <div class="tool-card calc-tool">
+      <div class="tool-icon">
+        ${NX.iconEl('calculator', 'md')}
+      </div>
+      <h3>Advanced Calculator</h3>
+      <p>Scientific calculations, statistics, matrix operations</p>
+      <button class="btn btn-sm" onclick="NXAdvancedCalc.ui.createCalcPanel('calcPanel1')">Launch</button>
+    </div>
+    
+    <!-- Statistics Analyzer -->
+    <div class="tool-card stats-tool">
+      <div class="tool-icon">
+        ${NX.iconEl('chart', 'md')}
+      </div>
+      <h3>Statistics Analyzer</h3>
+      <p>Mean, median, standard deviation, histograms</p>
+      <button class="btn btn-sm" onclick="openStatsTool()">Open Tool</button>
+    </div>
+    
+    <!-- Unit Converter -->
+    <div class="tool-card convert-tool">
+      <div class="tool-icon">
+        ${NX.iconEl('scale', 'md')}
+      </div>
+      <h3>Unit Converter</h3>
+      <p>Length, mass, temperature conversions</p>
+      <button class="btn btn-sm" onclick="openConverter()">Launch</button>
+    </div>
+    
+    <!-- Formula Library -->
+    <div class="tool-card formula-tool">
+      <div class="tool-icon">
+        ${NX.iconEl('book', 'md')}
+      </div>
+      <h3>Formula Library</h3>
+      <p>Physics, chemistry, calculus formulas</p>
+      <button class="btn btn-sm" onclick="openFormulaLibrary()">Browse</button>
+    </div>
+    
+    <!-- Digital Guardian -->
+    <div class="tool-card security-tool">
+      <div class="tool-icon">
+        ${NX.iconEl('shield', 'md')}
+      </div>
+      <h3>Security Monitor</h3>
+      <p>File integrity, threat detection, access control</p>
+      <button class="btn btn-sm" onclick="dgStatus()">Check Status</button>
+    </div>
+    
+    <!-- System Monitor -->
+    <div class="tool-card monitor-tool">
+      <div class="tool-icon">
+        ${NX.iconEl('activity', 'md')}
+      </div>
+      <h3>System Monitor</h3>
+      <p>CPU, memory, disk usage analytics</p>
+      <button class="btn btn-sm" onclick="openSystemMonitor()">Dashboard</button>
+    </div>
+  </div>
+  
+  <!-- Analytics Panel -->
+  <div id="analyticsPanel" class="analytics-panel">
+    <h3>Session Analytics</h3>
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-value" id="sessionDuration">0m</div>
+        <div class="metric-label">Session Duration</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value" id="toolUsageCount">0</div>
+        <div class="metric-label">Tools Used</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value" id="calculationCount">0</div>
+        <div class="metric-label">Calculations</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value" id="errorRate">0%</div>
+        <div class="metric-label">Error Rate</div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Active Sessions Table -->
+  <div class="sessions-panel hidden" id="sessionsPanel">
+    <h3>Active Sessions</h3>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Session ID</th>
+          <th>Student</th>
+          <th>Mode</th>
+          <th>Status</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody id="sessionsTableBody">
+        <!-- Populated dynamically -->
+      </tbody>
+    </table>
+  </div>
+  
+  <!-- Embedded calculator panel container -->
+  <div id="calcPanel1" class="calculator-embed hidden"></div>
+</div>
+
+<style>
+.edu-dashboard {
+  background: var(--bg-primary);
+  border-radius: 8px;
+  padding: 20px;
+  margin-top: 20px;
+  box-shadow: var(--shadow-md);
+}
+
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--primary-color);
+}
+
+.status-panel {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.status-item {
+  background: var(--bg-secondary);
+  padding: 12px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-item .label {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.status-item .value {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.status-item .indicator-green {
+  color: #10b981;
+}
+
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.tool-card {
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+  transition: all 0.2s ease;
+  border: 1px solid var(--bg-tertiary);
+}
+
+.tool-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--primary-color);
+}
+
+.tool-icon {
+  font-size: 32px;
+  margin-bottom: 12px;
+}
+
+.tool-card h3 {
+  font-size: 16px;
+  margin-bottom: 8px;
+  color: var(--text-primary);
+}
+
+.tool-card p {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+
+.analytics-panel {
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  padding: 16px;
+  margin-top: 24px;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.metric-card {
+  background: var(--bg-primary);
+  padding: 16px;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.metric-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--primary-color);
+  margin-bottom: 4px;
+}
+
+.metric-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.sessions-panel {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--bg-tertiary);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+}
+
+.data-table th,
+.data-table td {
+  padding: 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--bg-tertiary);
+}
+
+.data-table th {
+  background: var(--bg-secondary);
+  font-weight: 600;
+}
+
+/* Dark theme support */
+body.dark-theme .edu-dashboard {
+  background: var(--bg-primary);
+}
+
+body.dark-theme .tool-card {
+  background: #1e293b;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .status-panel {
+    grid-template-columns: 1fr;
+  }
+  
+  .tools-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+</style>

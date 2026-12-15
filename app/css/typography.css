@@ -1,0 +1,56 @@
+/* ============================================================
+   NexHigh — Global Typography (loaded LAST)
+   ------------------------------------------------------------
+   One clean, simple system font across the entire workstation,
+   in the spirit of Apple's website: neutral, legible, restrained.
+   Monospace is kept ONLY where it is functional (code/terminal).
+   ============================================================ */
+:root {
+    --nx-ui-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display',
+                  'Helvetica Neue', 'Segoe UI', Roboto, Arial, sans-serif;
+    --nx-mono-font: 'SF Mono', 'Cascadia Mono', 'Consolas', 'Liberation Mono', monospace;
+}
+
+/* Apply everywhere, overriding the many older font-family declarations. */
+html, body, * , *::before, *::after {
+    font-family: var(--nx-ui-font) !important;
+}
+
+/* Functional code contexts keep a monospaced face. */
+code, pre, kbd, samp,
+.terminal, .term-output, .term-input, .nx-term,
+.code-editor, .code-editor textarea,
+input[data-mono], textarea[data-mono], .mono {
+    font-family: var(--nx-mono-font) !important;
+}
+
+/* Consistent, calm text rhythm. */
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+body { line-height: 1.55; letter-spacing: -0.01em; }
+h1, h2, h3, h4, h5, h6 { letter-spacing: -0.02em; font-weight: 600; }
+button, input, textarea, select { letter-spacing: -0.01em; }
+
+/* Every form field inside windows and panels gets the same calm treatment.
+   Checkboxes, radios and sliders keep their native controls. */
+.win input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.win textarea,
+.win select,
+.set-pane input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.set-pane textarea,
+.set-pane select,
+.nx-academic input,
+.nx-academic textarea,
+#startMenu input {
+    background: var(--bg-primary) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 8px !important;
+    padding: 8px 10px !important;
+    font-size: 13px !important;
+}
+.win input:focus, .win textarea:focus, .win select:focus,
+.set-pane input:focus, .set-pane textarea:focus, .set-pane select:focus {
+    outline: none !important;
+    border-color: var(--primary-color) !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, .18) !important;
+}

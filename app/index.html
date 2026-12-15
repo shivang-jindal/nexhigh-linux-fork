@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#071019">
+<meta name="description" content="NexHigh Linux workstation: a browser-based desktop with security, forensics, network and developer tooling.">
+<title>NexHigh Linux 2.0 — Penetration Testing Platform</title>
+<script>
+/* Capture ANY load/runtime error before anything else runs, so the boot screen
+   can show a real red error line instead of pretending everything is fine. */
+window.__nxBootErrors = [];
+/* self-test: open index.html?testfail=1 to simulate a boot error (shows RED in the log) */
+if (location.search.indexOf('testfail') >= 0)
+  window.__nxBootErrors.push('[SELF-TEST] simulated module failure — boot screen error reporting is working');
+window.addEventListener('error', function(e){
+  window.__nxBootErrors.push((e.message||'error') + (e.filename ? '  ['+e.filename.split('/').pop()+':'+e.lineno+']' : ''));
+});
+window.addEventListener('unhandledrejection', function(e){
+  window.__nxBootErrors.push('unhandled promise: '+(e.reason && e.reason.message ? e.reason.message : e.reason));
+});
+</script>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/desktop.css">
+<link rel="stylesheet" href="css/apps.css">
+<link rel="stylesheet" href="css/icons.css">
+<link rel="stylesheet" href="css/rect.css">
+<link rel="stylesheet" href="css/wallpaper.css">
+<link rel="stylesheet" href="css/tray.css">
+<link rel="stylesheet" href="css/shellx.css">
+<link rel="stylesheet" href="css/education.css">
+<link rel="stylesheet" href="css/education-enhanced.css">
+<link rel="stylesheet" href="css/code-editor.css">
+<link rel="stylesheet" href="css/apps-black.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/explorer.css">
+<link rel="stylesheet" href="css/osapps.css">
+<link rel="stylesheet" href="css/winutils.css">
+<link rel="stylesheet" href="css/assistant.css">
+<link rel="stylesheet" href="css/layouts.css?v=1308">
+<link rel="stylesheet" href="css/edition-layouts.css">
+<link rel="stylesheet" href="css/ui-refine.css">
+<link rel="stylesheet" href="css/vpn.css">
+<link rel="stylesheet" href="css/control-center.css?v=1311">
+<link rel="stylesheet" href="css/typography.css">
+<link rel="stylesheet" href="css/polish.css">
+<link rel="icon" href="assets/nexhigh-brand.svg" type="image/svg+xml">
+</head>
+<body>
+<noscript><div class="noscript-note">JavaScript is required to start NexHigh Linux. Enable it and reload the page.</div></noscript>
+
+<!-- ===================== BOOT SCREEN ===================== -->
+<div id="bootScreen">
+  <!-- STAGE 1: Windows-10-style logo pop (real pre-flight runs behind it) -->
+  <div id="winBootStage" class="boot-stage">
+    <div class="win-logo" aria-hidden="true">
+      <span class="win-pane p1"></span><span class="win-pane p2"></span>
+      <span class="win-pane p3"></span><span class="win-pane p4"></span>
+    </div>
+    <div class="win-dots"><i></i><i></i><i></i></div>
+    <div class="win-caption">NexHigh</div>
+  </div>
+
+  <!-- STAGE 2: Kali-style emblem fade in → out before the log begins -->
+  <div id="kaliBootStage" class="boot-stage hidden">
+    <div class="kali-emblem">
+      <div class="kali-glyph"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="NexHigh Accounts">
+  <defs>
+    <!-- One band of the tessellation; the other five are exact 60° rotations -->
+    <path id="band" d="M32 8 L43 15 L35 29 L24 22 Z" fill="#22C55E"/>
+  </defs>
+
+  <!-- Black hexagonal field -->
+  <path d="M32 2 L59 17 V47 L32 62 L5 47 V17 Z" fill="#000000" stroke="#22C55E" stroke-width="2"/>
+
+  <!-- Six-fold symmetric interlocking knot -->
+  <use href="#band"/>
+  <use href="#band" transform="rotate(60 32 32)"/>
+  <use href="#band" transform="rotate(120 32 32)"/>
+  <use href="#band" transform="rotate(180 32 32)"/>
+  <use href="#band" transform="rotate(240 32 32)"/>
+  <use href="#band" transform="rotate(300 32 32)"/>
+
+  <!-- Central negative-space core -->
+  <circle cx="32" cy="32" r="4.5" fill="#000000"/>
+</svg></div>
+      <div class="kali-name">NexHigh</div>
+      <div class="kali-tag">PENETRATION · FORENSICS · INTELLIGENCE</div>
+    </div>
+  </div>
+
+  <!-- STAGE 3: real boot log -->
+  <div id="logStage" class="hidden">
+    <div class="boot-logo">
+      <div class="boot-dragon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="NexHigh Accounts">
+  <defs>
+    <!-- One band of the tessellation; the other five are exact 60° rotations -->
+    <path id="band" d="M32 8 L43 15 L35 29 L24 22 Z" fill="#22C55E"/>
+  </defs>
+
+  <!-- Black hexagonal field -->
+  <path d="M32 2 L59 17 V47 L32 62 L5 47 V17 Z" fill="#000000" stroke="#22C55E" stroke-width="2"/>
+
+  <!-- Six-fold symmetric interlocking knot -->
+  <use href="#band"/>
+  <use href="#band" transform="rotate(60 32 32)"/>
+  <use href="#band" transform="rotate(120 32 32)"/>
+  <use href="#band" transform="rotate(180 32 32)"/>
+  <use href="#band" transform="rotate(240 32 32)"/>
+  <use href="#band" transform="rotate(300 32 32)"/>
+
+  <!-- Central negative-space core -->
+  <circle cx="32" cy="32" r="4.5" fill="#000000"/>
+</svg></div>
+      <div class="boot-title">NexHigh Linux</div>
+      <div class="boot-sub">PENETRATION · FORENSICS · INTELLIGENCE</div>
+      <div class="boot-version">v2.0 "Obsidian Serpent"</div>
+    </div>
+    <pre id="bootLog" aria-label="Boot log"></pre>
+    <div class="boot-progress" role="progressbar" aria-label="Boot progress"><div id="bootBar"></div></div>
+    <div id="bootMsg" role="status" aria-live="polite">Running pre-flight checks…</div>
+    <div id="bootSummary" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<!-- ===================== LOGIN SCREEN ===================== -->
+<div id="loginScreen" class="hidden">
+  <div class="login-clock" id="loginClock">00:00</div>
+  <div class="login-date" id="loginDate"></div>
+  <div class="login-card">
+    <div class="login-avatar" id="loginAvatar"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="NexHigh Accounts">
+  <defs>
+    <!-- One band of the tessellation; the other five are exact 60° rotations -->
+    <path id="band" d="M32 8 L43 15 L35 29 L24 22 Z" fill="#22C55E"/>
+  </defs>
+
+  <!-- Black hexagonal field -->
+  <path d="M32 2 L59 17 V47 L32 62 L5 47 V17 Z" fill="#000000" stroke="#22C55E" stroke-width="2"/>
+
+  <!-- Six-fold symmetric interlocking knot -->
+  <use href="#band"/>
+  <use href="#band" transform="rotate(60 32 32)"/>
+  <use href="#band" transform="rotate(120 32 32)"/>
+  <use href="#band" transform="rotate(180 32 32)"/>
+  <use href="#band" transform="rotate(240 32 32)"/>
+  <use href="#band" transform="rotate(300 32 32)"/>
+
+  <!-- Central negative-space core -->
+  <circle cx="32" cy="32" r="4.5" fill="#000000"/>
+</svg></div>
+    <div class="login-name" id="loginName">root</div>
+    <div id="userPicker" class="user-picker"></div>
+    <input type="password" id="loginPass" placeholder="Password" aria-label="Password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div id="loginError" role="alert">Authentication failed. Access denied.</div>
+    <button id="loginBtn">UNLOCK WORKSTATION</button>
+    <div id="loginManage" class="login-manage" title="Account management available after login"></div>
+  </div>
+  <div class="login-hint">Select an account · root password: toor · press Enter</div>
+</div>
+
+<!-- ===================== DESKTOP ===================== -->
+<div id="desktop" class="hidden">
+  <!-- Top bar -->
+  <div id="topbar">
+    <button id="menuBtn" title="Applications (Alt+A)">ARSENAL</button>
+    <div id="topbarTitle">NexHigh Linux</div>
+    <div class="topbar-right">
+      <button id="trayBtn" title="Quick settings" aria-label="Quick settings"></button>
+      <button id="deskBtn" title="Desks: Alt+1-4, Alt+` cycle, Alt+T split" aria-label="Desks"></button>
+      <div id="statsBar" title="System statistics — battery / memory / CPU (real browser APIs); click to open Settings"></div>
+      <div id="netBadge" title="Network subsystem">NET <span id="netState">online</span></div>
+      <div id="cpuBadge" title="Measured frame rate — real requestAnimationFrame timing, not a simulation">— fps</div>
+      <button id="userBtn" title="Switch user / account" aria-label="Switch user or account"></button>
+      <div id="clock" title="">00:00</div>
+    </div>
+  </div>
+
+  <!-- Desktop icons -->
+  <div id="iconGrid"></div>
+
+  <!-- Window layer -->
+  <div id="windowLayer"></div>
+
+  <!-- Dock -->
+  <div id="dock"></div>
+
+  <!-- Start menu -->
+  <div id="startMenu" class="hidden">
+    <div class="sm-header" id="smHeader">NexHigh Linux — Arsenal</div>
+    <div class="sm-search"><input id="smSearch" type="search" placeholder="Search arsenal… (type to filter)" aria-label="Search applications"></div>
+    <div id="smCategories"></div>
+  </div>
+
+  <!-- Desktop context menu -->
+  <div id="ctxMenu" class="hidden"></div>
+
+  <!-- Mascot notices -->
+  <div id="mascotHost"></div>
+
+  <!-- Notification host -->
+  <div id="toastHost"></div>
+
+  <!-- Achievement toast -->
+  <div id="achToast"></div>
+</div>
+
+<script src="js/fs.js"></script>
+<script src="js/drive-sync.js"></script>
+<script src="js/edition-configs.js?v=1304"></script>
+<script src="js/users.js"></script>
+<script src="js/security.js"></script>
+<script src="js/common.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/distro.js"></script>
+<script src="js/antibot.js"></script>
+<script src="js/blocksi.js"></script>
+<script src="js/visualwall.js"></script>
+<script src="js/wallpapers.js?v=1303"></script>
+<script src="js/subtools.js"></script>
+<script src="js/analyst.js"></script>
+<script src="js/analyst2.js"></script>
+<script src="js/tools3.js"></script>
+<script src="js/tools4.js"></script>
+<script src="js/tools5.js"></script>
+<script src="js/tools6.js"></script>
+<script src="js/tools7.js"></script>
+<script src="js/assistant.js?v=1304"></script>
+<script src="js/heavydl.js"></script>
+<script src="js/modes.js"></script>
+<script src="js/sessionrestore.js"></script>
+<script src="js/libretools.js"></script>
+<script src="js/cloudauth.js"></script>
+<script src="js/education2.js"></script>
+<script src="js/education.js"></script>
+<script src="js/installer.js"></script>
+<script src="js/devplatform.js"></script>
+<script src="js/tools12.js"></script>
+<script src="js/tools11.js"></script>
+<script src="js/tools10.js"></script>
+<script src="js/productivity.js"></script>
+<script src="js/tools9.js"></script>
+<script src="js/games.js"></script>
+<script src="js/tools8.js"></script>
+<script src="js/hubs.js"></script>
+<script src="js/investigation.js"></script>
+<script src="js/filevault.js"></script>
+<script src="js/archives.js"></script>
+<script src="js/packetforge.js"></script>
+<script src="js/fim.js"></script>
+<script src="js/threatdefense.js"></script>
+<script src="js/consent.js"></script>
+<script src="js/devstudio.js"></script>
+<script src="js/mascot.js"></script>
+<script src="js/quicksettings.js"></script>
+<script src="js/syspanel.js"></script>
+<script src="js/wm.js"></script>
+<script src="js/terminal.js"></script>
+<script src="js/cmds.js"></script>
+<script src="js/privilege.js"></script>
+<script src="js/hostbridge.js"></script>
+<script src="js/kali-pack.js"></script>
+<script src="js/pwlists.js"></script>
+<script src="js/crackpack.js"></script>
+<script src="js/copilot.js"></script>
+<script src="js/protopack.js"></script>
+<script src="js/apps/recon.js"></script>
+<script src="js/apps/osint.js"></script>
+<script src="js/apps/crypto.js"></script>
+<script src="js/apps/forensics.js"></script>
+<script src="js/apps/disklab.js"></script>
+<script src="js/apps/system.js"></script>
+<script src="js/apps/bootlab.js"></script>
+<script src="js/apps/simlab.js"></script>
+<script src="js/apps/hostbridge.js"></script>
+<script src="js/apps/cidr.js"></script>
+<script src="js/apps/regexlab.js"></script>
+<script src="js/apps/ciphernotes.js"></script>
+<script src="js/apps/csprng.js"></script>
+<script src="js/apps/encoding.js"></script>
+<script src="js/apps/keyforge.js"></script>
+<script src="js/apps/passaudit.js"></script>
+<script src="js/apps/diffstudio.js"></script>
+<script src="js/apps/cronlab.js"></script>
+<script src="js/apps/urlstudio.js"></script>
+<script src="js/apps/jwtstudio.js"></script>
+<script src="js/apps/kalicat.js"></script>
+<script src="js/apps/snoop.js"></script>
+<script src="js/apps/nexuslauncher.js"></script>
+<script src="js/apps/nexusconsole.js?v=1307"></script>
+<script src="js/apps/embeddedbrowser.js?v=1311"></script>
+<script src="js/apps/usermgr.js"></script>
+<script src="js/apps/protonvpn.js?v=1307"></script>
+<script src="js/apps/investigation.js"></script>
+<script src="js/apps/threatdefense.js"></script>
+<script src="js/apps/filevault.js"></script>
+<script src="js/apps/newtools2.js"></script>
+<script src="js/apps/analystapps.js"></script>
+<script src="js/apps/analyst2apps.js"></script>
+<script src="js/apps/tools3apps.js"></script>
+<script src="js/apps/tools4apps.js"></script>
+<script src="js/apps/tools5apps.js"></script>
+<script src="js/apps/tools6apps.js"></script>
+<script src="js/apps/tools7apps.js"></script>
+<script src="js/apps/subtoolapps.js"></script>
+<script src="js/apps/tools8apps.js"></script>
+<script src="js/apps/tools9apps.js"></script>
+<script src="js/apps/productivityapps.js"></script>
+<script src="js/apps/tools10apps.js"></script>
+<script src="js/apps/tools11apps.js"></script>
+<script src="js/apps/tools12apps.js"></script>
+<script src="js/apps/devplatformapps.js"></script>
+<script src="js/apps/installerapps.js"></script>
+<script src="js/local-ai-core.js"></script>
+<script src="js/apps/educationapps.js"></script>
+<script src="js/apps/learninglab.js"></script>
+<script src="js/apps/education2apps.js"></script>
+<script src="js/apps/cloudapps.js"></script>
+<script src="js/apps/libreapps.js"></script>
+<script src="js/apps/codeeditor.js"></script>
+<script src="js/apps/heavyapps.js"></script>
+<script src="js/apps/liveassistant.js"></script>
+<script src="js/apps/localconnectapps.js"></script>
+<script src="js/apps/localworkspaceapps.js"></script>
+<script src="js/apps/localaiapps.js"></script>
+<script src="js/apps/manual.js"></script>
+<script src="js/apps/filterapps.js"></script>
+<script src="js/apps/botshield.js"></script>
+<script src="js/apps/distroapps.js"></script>
+<script src="js/apps/hostapps.js"></script>
+<script src="js/edition.js?v=1304"></script>
+<script src="js/apps/driveapps.js"></script>
+<script src="js/apps/mediahubapps.js"></script>
+<script src="js/education-advanced-tools.js"></script>
+<script src="js/apps/academic-tools-app.js"></script>
+<script src="js/boot.js"></script>
+<script src="js/desktop.js"></script>
+<script src="js/init.js"></script>
+<script src="js/new-tools.js"></script>
+<script src="js/nexus-embed.js"></script>
+<script src="js/vpnkit.js"></script>
+<script src="js/osmissing.js"></script>
+<script src="js/winutils.js"></script>
+<script src="js/kernel.js"></script>
+<script src="js/osapps.js"></script>
+<script src="js/coreutils.js"></script>
+<script src="js/apps/kernelapps.js"></script>
+<script src="js/apps/winutilsapps.js"></script>
+<script src="js/apps/osmissingapps.js"></script>
+<script src="js/apps/vpnapps.js"></script>
+<script src="js/authgate.js"></script>
+<script src="js/antibot-hooks.js"></script>
+<script src="js/shellx.js"></script>
+<script src="js/desks.js"></script>
+<script src="js/memoryguard.js"></script>
+<script src="js/pkg-download.js"></script>
+<script src="js/apps/package-downloader-app.js"></script>
+<script src="js/ui-settings.js?v=1302"></script>
+<script src="js/settings-extra.js?v=1308"></script>
+<script src="js/live-wallpapers.js"></script>
+<script src="js/apps/troubleshooter-app.js"></script>
+<script src="js/apps/dev-check-app.js"></script>
+<script src="js/ai-plugins.js?v=1303"></script>
+<script src="js/apps/ai-plugins-app.js?v=1302"></script>
+<script src="js/apps/control-center-app.js?v=1309"></script>
+<script src="js/apps/saas-projects-app.js?v=1311"></script>
+<script src="js/app-frame.js?v=1312"></script>
+</body>
+</html>

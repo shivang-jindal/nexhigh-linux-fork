@@ -1,0 +1,57 @@
+/* ============================================================
+ * App interiors: pure black background, phosphor-green text.
+ * Loaded last so it wins over var(--bg-*) green-tinted panels.
+ * External pages inside iframes are NOT controllable — only our UI.
+ * ============================================================ */
+.win-body,
+.win-body .app,
+.win-body .card,
+.win-body .console,
+.win-body .mono,
+.win-body pre,
+.win-body .tabpane,
+.win-body .subpane,
+.win-body .set-content,
+.win-body .set-pane,
+.win-body .dev-tree,
+.win-body .dev-console,
+.win-body .nx-code-app,
+.win-body .nx-code-explorer,
+.win-body .nx-code-main,
+.win-body .nx-code-editor,
+.win-body .nx-code-problems{
+  background:#000000 !important;
+  color:#00ff66 !important;
+}
+.win-body input,
+.win-body textarea,
+.win-body select{
+  background:#000000 !important;
+  color:#00ff66 !important;
+  border:1px solid #0f4a28 !important;
+}
+.win-body input::placeholder,
+.win-body textarea::placeholder{color:#2f8a54 !important;}
+.win-body .dim,
+.win-body .c-dim,
+.win-body small{color:#2f9e5c !important;}
+.win-body .btn{
+  background:#000000 !important;
+  color:#00ff66 !important;
+  border:1px solid #0f6a38 !important;
+}
+.win-body .btn.primary{
+  background:#001a0b !important;
+  color:#7dffb0 !important;
+  border-color:#00ff66 !important;
+}
+.win-body .tag{background:#000 !important;color:#00ff66 !important;border-color:#0f6a38 !important;}
+.win-body .subtab,
+.win-body .set-nav-item{border-left-color:transparent;}
+.win-body .subtab.active,
+.win-body .set-nav-item.active{border-left-color:#00ff66 !important;}
+.win-body .kv .k{color:#2f9e5c !important;}
+.win-body .kv .v{color:#00ff66 !important;}
+/* previews */
+.edu-preview{width:100%;max-height:200px;object-fit:contain;display:block;
+  border:1px solid #0f6a38;background:#000;margin:6px 0;}

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#030812"/>
+      <stop offset="0.55" stop-color="#071427"/>
+      <stop offset="1" stop-color="#0b1e33"/>
+    </linearGradient>
+    <linearGradient id="shardA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#00ff66" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="shardB" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0169a8" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#00ff66" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#00ff66" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="40%" r="60%">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="20"/></filter>
+    <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M60 0H0V60" fill="none" stroke="#22d3ee" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#grid)"/>
+  <ellipse cx="900" cy="360" rx="620" ry="420" fill="url(#halo)"/>
+
+  <!-- 3D extruded obsidian shards -->
+  <g stroke="#22d3ee" stroke-opacity="0.28" stroke-width="1.2">
+    <polygon points="180,700 620,120 760,300 320,880" fill="url(#shardA)"/>
+    <polygon points="620,120 760,300 1080,180 940,40" fill="url(#shardB)"/>
+    <polygon points="760,300 1080,180 1420,640 1040,820" fill="url(#shardA)" opacity="0.75"/>
+    <polygon points="320,880 760,300 1040,820 700,980" fill="url(#shardB)" opacity="0.55"/>
+    <polygon points="1080,180 1420,640 1560,500 1240,60" fill="url(#shardB)" opacity="0.5"/>
+  </g>
+
+  <!-- inner facets for depth -->
+  <g fill="none" stroke="#67e8f9" stroke-opacity="0.16" stroke-width="1">
+    <path d="M620 120 760 300 620 470 480 300Z"/>
+    <path d="M760 300 1080 180 960 420Z"/>
+    <path d="M1040 820 760 300 880 540Z"/>
+  </g>
+
+  <!-- horizon glow -->
+  <rect x="0" y="620" width="1600" height="280" fill="url(#glow)" filter="url(#soft)"/>
+  <path d="M0 700H1600" stroke="#00ff66" stroke-opacity="0.12" stroke-width="2"/>
+  <path d="M0 740H1600" stroke="#22d3ee" stroke-opacity="0.08" stroke-width="1"/>
+
+  <!-- serpent accent -->
+  <path d="M1180 250 q60 -70 120 0 t120 0" fill="none" stroke="#00ff66" stroke-opacity="0.22" stroke-width="3"/>
+</svg>

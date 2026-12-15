@@ -1,0 +1,16 @@
+{
+  "description": "education — teacher/student classroom edition with offline learning lab and reports",
+  "name": "education",
+  "edition": "education",
+  "mode": "education",
+  "theme": "dark",
+  "hostname": "classroom-fork",
+  "bannerTitle": "NexHigh Fork — Education",
+  "bootHint": "root / toor",
+  "studentMode": false,
+  "osRelease": {
+    "VERSION": "1.0 (Fork Education)",
+    "PRETTY_NAME": "NexHigh Fork — Education"
+  },
+  "motd": "  Education edition — consent-based classroom tools and offline learning lab.\n"
+}

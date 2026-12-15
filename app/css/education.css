@@ -1,0 +1,10 @@
+/* Transparent education session banner */
+#nxEduBanner{
+  position:fixed;bottom:66px;left:50%;transform:translateX(-50%);z-index:9500;
+  display:flex;align-items:center;gap:8px;padding:5px 10px;font-size:11px;
+  background:rgba(4,10,22,.96);border:1px solid #22d3ee;color:#cfe8ff;
+  box-shadow:0 6px 24px rgba(0,0,0,.6);max-width:96vw;
+}
+#nxEduBanner.hidden{display:none;}
+#nxEduBanner .spacer{flex:1;}
+#nxEduBanner .nx-ic{color:#22d3ee;}

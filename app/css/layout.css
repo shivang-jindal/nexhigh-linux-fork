@@ -1,0 +1,60 @@
+/* ============================================================
+ * Global layout polish — consistent spacing, rhythm and hierarchy.
+ * Pure black interiors, phosphor green text, square corners.
+ * ============================================================ */
+:root{--ux-gap:10px;--ux-pad:12px;--ux-line:#0f6a38;--ux-dim:#2f9e5c;}
+.win{border:1px solid #0f6a38 !important;box-shadow:0 16px 50px rgba(0,0,0,.85),0 0 0 1px rgba(0,255,102,.06);}
+.win-titlebar{height:34px !important;padding:0 4px 0 10px !important;gap:8px;}
+.win-titlebar .win-ic{margin-right:4px;}
+.win-title{font-size:12.5px;letter-spacing:.3px;}
+.win-btn{min-width:28px;}
+.win.offdesk,.dock-item.offdesk{display:none !important;}
+.win.snapped{box-shadow:0 0 0 2px rgba(0,255,102,.35),0 16px 50px rgba(0,0,0,.85);}
+
+.app{gap:var(--ux-gap) !important;}
+.app>.card{padding:var(--ux-pad) 14px !important;}
+.app>h3,.card>h3{font-size:13px !important;letter-spacing:.6px;margin-bottom:8px !important;color:#00ff66 !important;}
+.card{border-color:var(--ux-line) !important;}
+.row{gap:var(--ux-gap) !important;}
+.grid2,.grid3{gap:var(--ux-gap) !important;}
+.kv{gap:6px 16px !important;}
+.kv .k{color:#2f9e5c !important;}
+.kv .v{color:#00ff66 !important;}
+
+button.btn,.win-btn{
+  font-family:var(--mono) !important;border-radius:0 !important;
+  min-height:28px;padding:6px 12px !important;
+  transition:background .12s,border-color .12s,color .12s;
+}
+button.btn:hover{border-color:#00ff66 !important;color:#c8ffdc !important;background:#001a0b !important;}
+button.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{
+  outline:1px solid #00ff66;outline-offset:1px;
+}
+input,textarea,select{min-height:28px;border-radius:0 !important;}
+textarea{line-height:1.5 !important;padding:7px 9px !important;}
+pre,.console{
+  border:1px solid var(--ux-line) !important;background:#000 !important;color:#00ff66 !important;
+  padding:9px 11px !important;line-height:1.5 !important;
+}
+.dim,.c-dim{color:#2f9e5c !important;}
+.tag{border:1px solid var(--ux-line) !important;color:#00ff66 !important;background:#000 !important;}
+
+.tabs,.dev-tabs{gap:4px !important;border-bottom:1px solid var(--ux-line) !important;}
+.tab,.dev-tab,.subtab,.set-nav-item{
+  padding:6px 12px !important;font-size:12px !important;border-radius:0 !important;
+}
+.tab.active,.dev-tab.active,.subtab.active,.set-nav-item.active{
+  border-color:#00ff66 !important;color:#00ff66 !important;
+}
+
+::-webkit-scrollbar{width:9px;height:9px;}
+::-webkit-scrollbar-track{background:#000;}
+::-webkit-scrollbar-thumb{background:#0f6a38;border:2px solid #000;border-radius:0;}
+::-webkit-scrollbar-thumb:hover{background:#00ff66;}
+
+#deskBtn{
+  background:rgba(6,16,32,.66);border:1px solid rgba(120,170,220,.24);color:var(--txt);
+  height:22px;padding:1px 7px;display:inline-flex;align-items:center;gap:4px;
+  font-family:var(--mono);font-size:11px;
+}
+#deskBtn:hover{border-color:#00ff66;color:#00ff66;}

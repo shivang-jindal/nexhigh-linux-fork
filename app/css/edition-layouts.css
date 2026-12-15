@@ -1,0 +1,77 @@
+/* ============================================================
+   NexHigh Classroom — edition-specific visual layouts
+   ------------------------------------------------------------
+   Same OS, same functionality. Student and Teacher editions get
+   their own colour combinations and element treatments.
+   Selected with <html data-edition="student|teacher|education">.
+   Loaded after layouts.css, before typography.css (fonts stay global).
+   ============================================================ */
+
+/* ---------------- STUDENT: calm blue / cyan ---------------- */
+html[data-edition="student"] {
+    --bg-0:#06111f; --bg-1:#0a1b2e; --bg-2:#0e2540; --bg-3:#13314f; --bg-4:#1b4062;
+    --stroke:#2a5f86; --stroke-2:#3a86b8;
+    --txt:#dbeafe; --txt-dim:#93c5fd; --txt-bright:#ffffff;
+    --accent:#38bdf8; --accent-2:#818cf8; --danger:#fb7185; --warn:#fbbf24; --ok:#34d399; --info:#60a5fa;
+    --primary-color:#38bdf8; --primary-dark:#0284c7; --primary-light:#7dd3fc;
+    --accent-color:#818cf8;
+    --bg-primary:#0e2540; --bg-secondary:#0a1b2e; --bg-tertiary:#13314f;
+    --border-color:#2a5f86;
+    --text-primary:#f8fafc; --text-secondary:#cbd5e1; --text-muted:#93c5fd;
+}
+html[data-edition="student"] .win,
+html[data-edition="student"] .card {
+    border-radius:14px !important;
+    border-color:#2a5f86 !important;
+    box-shadow:0 12px 34px rgba(2, 12, 27, .45) !important;
+}
+html[data-edition="student"] .win-titlebar {
+    background:linear-gradient(90deg,#0a1b2e,#123a5c) !important;
+    border-bottom:2px solid #38bdf8 !important;
+}
+html[data-edition="student"] .dock-item,
+html[data-edition="student"] .btn {
+    border-radius:10px !important;
+}
+html[data-edition="student"] #startMenu {
+    border-color:#38bdf8 !important;
+    box-shadow:0 20px 60px rgba(2, 12, 27, .6) !important;
+}
+
+/* ---------------- TEACHER: warm plum / amber ---------------- */
+html[data-edition="teacher"] {
+    --bg-0:#170b16; --bg-1:#24102a; --bg-2:#32183a; --bg-3:#43234b; --bg-4:#5a2f62;
+    --stroke:#7c3f82; --stroke-2:#a855a8;
+    --txt:#fae8ff; --txt-dim:#e9a6e8; --txt-bright:#ffffff;
+    --accent:#f0abfc; --accent-2:#fbbf24; --danger:#fb7185; --warn:#fcd34d; --ok:#6ee7b7; --info:#c4b5fd;
+    --primary-color:#c084fc; --primary-dark:#9333ea; --primary-light:#d8b4fe;
+    --accent-color:#fbbf24;
+    --bg-primary:#32183a; --bg-secondary:#24102a; --bg-tertiary:#43234b;
+    --border-color:#7c3f82;
+    --text-primary:#fff7ff; --text-secondary:#f0d9f2; --text-muted:#e9a6e8;
+}
+html[data-edition="teacher"] .win,
+html[data-edition="teacher"] .card {
+    border-radius:8px !important;
+    border-left:4px solid #f0abfc !important;
+    border-color:#7c3f82 !important;
+    box-shadow:0 14px 38px rgba(20, 4, 20, .5) !important;
+}
+html[data-edition="teacher"] .win-titlebar {
+    background:linear-gradient(90deg,#2a1230,#4a2050) !important;
+    border-bottom:2px solid #fbbf24 !important;
+}
+html[data-edition="teacher"] .card-header,
+html[data-edition="teacher"] .sm-cat-title {
+    color:#fbbf24 !important;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+}
+html[data-edition="teacher"] .btn {
+    border-radius:6px !important;
+}
+
+/* Education (legacy combined classroom) keeps a neutral teal treatment. */
+html[data-edition="education"] {
+    --accent:#48e0c2; --primary-color:#5bb9ff;
+}
