@@ -12,14 +12,6 @@
   function hint(text) {
     return el('div', { class: 'dim', style: 'font-size:11px;line-height:1.6' }, text);
   }
-  function choice(label, detail, active, onClick) {
-    const b = el('button', {
-      class: 'btn sm' + (active ? ' primary' : ''),
-      onclick: () => { onClick(); }
-    }, label);
-    return el('div', { class: 'row', style: 'border-bottom:1px solid var(--stroke);padding:8px 0' },
-      el('div', { style: 'flex:1' }, el('b', {}, label), el('div', { class: 'dim', style: 'font-size:11px' }, detail)), b);
-  }
 
   function buildPanes(body) {
     const nav = body.querySelector('.set-nav');
@@ -28,106 +20,122 @@
     body.dataset.nxhExtra = '1';
 
     const ownPanes = [];
-    function addNav(id, label) {
-      const b = el('button', { class: 'set-nav-item' },
-        NX.iconEl(id === 'display' ? 'monitor' : id === 'notify' ? 'bell' : id === 'mic' ? 'audio' : 'image', 'sm'), label);
-      b.addEventListener('click', () => {
-        nav.querySelectorAll('.set-nav-item').forEach(x => x.classList.remove('active'));
-        b.classList.add('active');
-        content.querySelectorAll('.set-pane').forEach(p => p.style.display = 'none');
-        ownPanes.forEach(p => p.style.display = 'none');
-        ownPanes.find(p => p.dataset.pane === id).style.display = 'flex';
-      });
+    function addNav(id, label, icon) {
+      const b = el('button', { class: 'set-nav-item', 'data-nxh-pane': id },
+        NX.iconEl(icon, 'sm'), label);
       nav.appendChild(b);
-      // When an original pane is selected, hide our panes too.
-      nav.querySelectorAll('.set-nav-item').forEach(other => {
-        if (other === b) return;
-        other.addEventListener('click', () => {
-          ownPanes.forEach(p => p.style.display = 'none');
-        });
+      const pane = el('div', {
+        class: 'set-pane', 'data-pane': id,
+        style: 'display:none;flex-direction:column;gap:12px'
       });
-      const pane = el('div', { class: 'set-pane', 'data-pane': id, style: 'display:none' });
-      ownPanes.push(pane); content.appendChild(pane);
+      ownPanes.push(pane);
+      content.appendChild(pane);
       return pane;
     }
 
+    /* One delegated handler: selecting an extension pane hides every pane
+       first, while selecting an original pane only hides the extension ones
+       (the original buttons still show their own panes). */
+    nav.addEventListener('click', e => {
+      const b = e.target.closest('.set-nav-item');
+      if (!b) return;
+      if (!b.dataset.nxhPane) { ownPanes.forEach(p => p.style.display = 'none'); return; }
+      nav.querySelectorAll('.set-nav-item').forEach(x => x.classList.toggle('active', x === b));
+      content.querySelectorAll('.set-pane').forEach(p => p.style.display = 'none');
+      const pane = ownPanes.find(p => p.dataset.pane === b.dataset.nxhPane);
+      if (pane) pane.style.display = 'flex';
+    });
+
+    /* Controls are pure views over NX.uiPrefs. syncAll() is called after every
+       local change so labels, pressed states and the reset button cannot drift. */
+    const syncers = [];
+    const syncAll = () => syncers.forEach(fn => fn());
+    const setPref = (key, value) => { NX.uiPrefs.set(key, value); syncAll(); };
+    const setLayout = id => { NX.uiPrefs.applyLayout(id); syncAll(); };
+
     /* ---------- Display & Layout ---------- */
-    const display = addNav('display', 'Display & layout');
-    const p = NX.uiPrefs.get();
+    const display = addNav('display', 'Display & layout', 'monitor');
     const layoutButtons = el('div', { class: 'row', style: 'margin-top:8px' });
     [['hacker', 'Hacker layout'], ['professional', 'Professional layout']].forEach(([id, label]) => {
-      const b = el('button', { class: 'btn sm' + (p.layout === id ? ' primary' : '') }, label);
-      b.addEventListener('click', () => {
-        NX.uiPrefs.applyLayout(id);
-        layoutButtons.querySelectorAll('button').forEach(x => x.classList.remove('primary'));
-        b.classList.add('primary');
+      layoutButtons.appendChild(el('button', {
+        class: 'btn sm', 'data-layout': id, onclick: () => setLayout(id)
+      }, label));
+    });
+
+    const fontLabel = el('span');
+    const slider = el('input', {
+      type: 'range', min: '0.85', max: '1.35', step: '0.05',
+      'aria-label': 'Font scale', oninput: () => setPref('fontScale', parseFloat(slider.value))
+    });
+    const animBtn = el('button', { class: 'btn sm', onclick: () => setPref('animations', NX.uiPrefs.get('animations') === 'on' ? 'off' : 'on') });
+    const densityBtn = el('button', { class: 'btn sm', onclick: () => setPref('density', NX.uiPrefs.get('density') === 'compact' ? 'normal' : 'compact') });
+
+    syncers.push(() => {
+      const p = NX.uiPrefs.get();
+      layoutButtons.querySelectorAll('button').forEach(b => {
+        const on = b.dataset.layout === p.layout;
+        b.classList.toggle('primary', on);
+        b.setAttribute('aria-pressed', String(on));
       });
-      layoutButtons.appendChild(b);
+      fontLabel.textContent = 'Font size: ' + p.fontScale;
+      slider.value = String(p.fontScale);
+      animBtn.textContent = 'Animations: ' + (p.animations === 'on' ? 'ON' : 'OFF');
+      animBtn.classList.toggle('primary', p.animations === 'on');
+      animBtn.setAttribute('aria-pressed', String(p.animations === 'on'));
+      densityBtn.textContent = 'Density: ' + (p.density === 'compact' ? 'Compact' : 'Comfortable');
+      densityBtn.classList.toggle('primary', p.density === 'compact');
+      densityBtn.setAttribute('aria-pressed', String(p.density === 'compact'));
     });
-    const fontLabel = el('span', { text: 'Font size: ' + p.fontScale });
-    const slider = el('input', { type: 'range', min: '0.85', max: '1.35', step: '0.05', value: String(p.fontScale) });
-    slider.addEventListener('input', () => {
-      const v = parseFloat(slider.value);
-      NX.uiPrefs.set('fontScale', v);
-      fontLabel.textContent = 'Font size: ' + v;
-    });
-    const animBtn = el('button', { class: 'btn sm' + (p.animations === 'on' ? ' primary' : '') },
-      p.animations === 'on' ? 'ON' : 'OFF');
-    animBtn.addEventListener('click', () => {
-      const v = NX.uiPrefs.get('animations') === 'on' ? 'off' : 'on';
-      NX.uiPrefs.set('animations', v);
-      animBtn.textContent = v === 'on' ? 'ON' : 'OFF';
-      animBtn.classList.toggle('primary', v === 'on');
-    });
-    const densityBtn = el('button', { class: 'btn sm' + (p.density === 'compact' ? ' primary' : '') },
-      p.density === 'compact' ? 'Compact' : 'Comfortable');
-    densityBtn.addEventListener('click', () => {
-      const v = NX.uiPrefs.get('density') === 'compact' ? 'normal' : 'compact';
-      NX.uiPrefs.set('density', v);
-      densityBtn.textContent = v === 'compact' ? 'Compact' : 'Comfortable';
-      densityBtn.classList.toggle('primary', v === 'compact');
-    });
+
     display.append(
       card('Interface layout', hint('Both layouts run the same tools. The choice is saved to your profile.'), layoutButtons),
-      card('Typography & density', el('div', { class: 'row' }, fontLabel, slider),
-        el('div', { style: 'height:8px' }),
-        choice('Panel animations', 'Notification and transition effects.', false, () => animBtn.click()),
-        choice('Display density', 'Compact panels show more information per screen.', false, () => densityBtn.click())),
+      card('Typography & density',
+        el('div', { class: 'row' }, fontLabel, slider),
+        el('div', { class: 'row', style: 'margin-top:8px;flex-wrap:wrap;gap:8px' }, animBtn, densityBtn)),
       card('Control Center', hint('Open the full professional settings workspace: editions, classroom, connections, privacy, data and audit.'),
         el('button', { class: 'btn sm primary', onclick: () => NX.open('controlcenter') }, 'Open Control Center')),
-      card('Reset', choice('Restore default interface settings', 'Layout Hacker, both notifications, 100% text.', false,
-        () => { NX.uiPrefs.reset(); NX.toast('Display', 'defaults restored', 'ok'); }))
+      card('Reset', hint('Restore the default layout, notification mode, font scale, density and animation setting.'),
+        el('button', {
+          class: 'btn sm',
+          onclick: () => { NX.uiPrefs.reset(); syncAll(); NX.toast('Display', 'defaults restored', 'ok'); }
+        }, 'Restore defaults'))
     );
-    // Keep the small toggle buttons reachable (they are referenced by choice rows).
-    display.appendChild(el('div', { style: 'display:none' }, animBtn, densityBtn));
 
     /* ---------- Notifications ---------- */
-    const notifications = addNav('notify', 'Notifications');
-    const notifyRow = el('div', { class: 'row' });
+    const notifications = addNav('notify', 'Notifications', 'bell');
+    const notifyRow = el('div');
     [['both', 'Both', 'Status toasts bottom-right, achievements top-right (default).'],
      ['bottom', 'Bottom-right only', 'Everything appears in one stack at the bottom-right.'],
      ['top', 'Top-right only', 'Everything appears in one stack at the top-right.']]
       .forEach(([id, name, desc]) => {
-        const b = el('button', { class: 'btn sm' + (p.notify === id ? ' primary' : '') }, 'Use ' + name);
-        b.addEventListener('click', () => {
-          NX.uiPrefs.set('notify', id);
-          notifyRow.querySelectorAll('button').forEach(x => x.classList.remove('primary'));
-          b.classList.add('primary');
-          NX.toast('Notifications', 'mode → ' + name, 'ok');
-        });
-        notifyRow.appendChild(el('div', { style: 'flex:1;min-width:220px;border-bottom:1px solid var(--stroke);padding:8px 0' },
-          el('b', {}, name), el('div', { class: 'dim', style: 'font-size:11px' }, desc)));
+        const b = el('button', { class: 'btn sm', 'data-notify': id, onclick: () => setPref('notify', id) }, 'Use ' + name);
+        notifyRow.appendChild(el('div', { class: 'row', style: 'border-bottom:1px solid var(--stroke);padding:8px 0;gap:8px;align-items:center' },
+          el('div', { style: 'flex:1;min-width:180px' }, el('b', {}, name), el('div', { class: 'dim', style: 'font-size:11px' }, desc)), b));
       });
+    syncers.push(() => {
+      const p = NX.uiPrefs.get();
+      notifyRow.querySelectorAll('button[data-notify]').forEach(b => {
+        const on = b.dataset.notify === p.notify;
+        b.classList.toggle('primary', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+    });
+
     const mascotRow = el('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px' });
     [['off', 'Off (recommended)'], ['toast', 'As notification'], ['bubble', 'Own bubble']].forEach(([id, label]) => {
-      const b = el('button', { class: 'btn sm' + (p.mascot === id ? ' primary' : '') }, label);
-      b.addEventListener('click', () => {
-        NX.uiPrefs.set('mascot', id);
-        mascotRow.querySelectorAll('button').forEach(x => x.classList.remove('primary'));
-        b.classList.add('primary');
-      });
-      mascotRow.appendChild(b);
+      mascotRow.appendChild(el('button', {
+        class: 'btn sm', 'data-mascot': id, onclick: () => setPref('mascot', id)
+      }, label));
     });
+    syncers.push(() => {
+      const p = NX.uiPrefs.get();
+      mascotRow.querySelectorAll('button[data-mascot]').forEach(b => {
+        const on = b.dataset.mascot === p.mascot;
+        b.classList.toggle('primary', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+    });
+
     notifications.append(
       card('Notification position',
         hint('Choose which popup is used. Achievements are automatically mirrored into the selected popup so nothing is missed.'),
@@ -139,7 +147,7 @@
     );
 
     /* ---------- Microphone & live wallpapers ---------- */
-    const mic = addNav('mic', 'Microphone & wallpapers');
+    const mic = addNav('mic', 'Microphone & wallpapers', 'audio');
     const micState = el('div', { class: 'dim', style: 'font-size:12px' }, 'Permission: checking…');
     if (navigator.permissions && navigator.permissions.query) {
       navigator.permissions.query({ name: 'microphone' })
@@ -169,6 +177,8 @@
         el('div', { style: 'height:8px' }),
         el('button', { class: 'btn sm', onclick: () => { NX.liveWall?.stop(); NX.wallpapers.apply('aurora'); } }, 'Use static wallpaper'))
     );
+
+    syncAll();
   }
 
   function wrap(mount) {

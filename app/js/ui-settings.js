@@ -44,7 +44,11 @@
     apply();
     return true;
   }
-  function reset() { prefs = Object.assign({}, DEFAULTS); apply(); }
+  function reset() {
+    prefs = Object.assign({}, DEFAULTS);
+    apply();
+    if (NX.wallpapers && WALL_FOR_LAYOUT[prefs.layout]) NX.wallpapers.apply(WALL_FOR_LAYOUT[prefs.layout]);
+  }
 
   /* ---- route notifications so only the chosen popup is used ---- */
   const originalToast = NX.toast;
