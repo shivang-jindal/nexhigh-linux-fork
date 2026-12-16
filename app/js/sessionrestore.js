@@ -35,6 +35,7 @@
     return n;
   }
   function setEnabled(v){cfg.enabled=!!v;save();}
+  function clear(){cfg.data=null;save();}
   setInterval(autosave,20000);
   addEventListener('beforeunload',autosave);
   let restored=false;
@@ -43,11 +44,12 @@
     const n=restore();
     if(n)NX.toast('Session','restored '+n+' window(s) from last session','ok');
   });
-  NX.session={snapshot,autosave,restore,setEnabled,state:()=>({enabled:cfg.enabled,last:cfg.data})};
-  NX.cmds.session={name:'session',desc:'session autosave status',usage:'on|off|status',r:(io,a)=>{
+  NX.session={snapshot,autosave,restore,setEnabled,clear,state:()=>({enabled:cfg.enabled,last:cfg.data})};
+  NX.cmds.session={name:'session',desc:'session autosave status',usage:'on|off|clear|status',r:(io,a)=>{
     const s=(a[0]||'status');
     if(s==='on'){setEnabled(true);io.ok('session autosave on');return;}
     if(s==='off'){setEnabled(false);io.ok('session autosave off');return;}
+    if(s==='clear'){clear();io.ok('saved session cleared');return;}
     const x=state();io.print('autosave: '+(x.enabled?'ON':'OFF')+' · last save: '+(x.last?new Date(x.last.at).toLocaleString():'none'));
   }};
   function state(){return {enabled:cfg.enabled,last:cfg.data};}

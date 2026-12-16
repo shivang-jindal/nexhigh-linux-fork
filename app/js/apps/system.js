@@ -206,9 +206,45 @@ function mountSettings(body){
       }).catch?.(()=>{});
       return rows;
     })(),
-    el('div',{class:'row', style:'margin-top:10px'},
-      NX.btnDl(()=>JSON.stringify({vfs:null, artifacts:NX.storeGet('artifacts'), ach:NX.ach.count()}, null, 2), 'nexhigh-session.json'),
-      el('button',{class:'btn', onclick:()=>{ for(const k of [...localStorage.keys()].filter(k=>k.startsWith('nxh.'))) localStorage.removeItem(k); NX.toast('Settings','session data cleared — refresh','ok'); }},'🗑 Clear session data'))));
+    (()=>{
+      /* Session controls: scoped to the autosave snapshot. Persistent data
+         (files, accounts, achievements, notes) is only touched from the
+         confirmed Workspace Data and Danger zone tabs. */
+      const info = el('div',{class:'dim', style:'font-size:11px;line-height:1.6'});
+      const toggle = el('button',{class:'btn sm'});
+      const forget = el('button',{class:'btn sm'},'Forget saved session');
+      function render(){
+        const s = NX.session && NX.session.state ? NX.session.state() : null;
+        if(!s){ info.textContent='Session module unavailable.'; toggle.disabled=forget.disabled=true; return; }
+        info.textContent = 'Autosave is '+(s.enabled?'ON':'OFF')+'. '+(s.last
+          ? 'Last snapshot: '+new Date(s.last.at).toLocaleString()+' · '+(s.last.apps||[]).length+' window(s).'
+          : 'No saved session yet.');
+        toggle.textContent = s.enabled ? 'Pause session autosave' : 'Enable session autosave';
+        toggle.classList.toggle('primary', s.enabled);
+        forget.disabled = !s.last;
+      }
+      toggle.addEventListener('click',()=>{
+        if(!NX.session) return;
+        const on = NX.session.state().enabled;
+        NX.session.setEnabled(!on);
+        NX.toast('Session','autosave '+(on?'paused':'enabled'),'ok');
+        render();
+      });
+      forget.addEventListener('click',()=>{
+        if(!NX.session) return;
+        NX.session.clear();
+        NX.toast('Session','saved session forgotten','ok');
+        render();
+      });
+      render();
+      return el('div',{class:'card'}, el('h3',{html:'session'}),
+        info,
+        el('div',{class:'row', style:'margin-top:10px;flex-wrap:wrap'},
+          toggle, forget,
+          el('button',{class:'btn sm', onclick:()=>{ if(NX.logoutFlow) NX.logoutFlow(); else NX.users.logout(); }},'🚪 Log out…'),
+          NX.btnDl(()=>JSON.stringify({user:NX.users.currentInfo(), session:NX.session?.state?.()||null,
+            artifacts:NX.storeGet('artifacts'), ach:NX.ach.count()}, null, 2), 'nexhigh-session.json')));
+    })()));
 
   /* Workspace Data — export / import / delete persisted data (bootable-media friendly) */
   const pData = body.querySelectorAll('.tabpane')[3];
