@@ -58,8 +58,12 @@
 .win.minimizing{animation:winOut .16s forwards;}
 @keyframes winOut{to{transform:scale(.9) translateY(30px);opacity:0;}}
 .win-titlebar{height:32px;display:flex;align-items:center;padding:0 4px 0 10px;
-  background:var(--bg-3);cursor:grab;user-select:none;flex-shrink:0;}
+  background:var(--bg-3);cursor:grab;user-select:none;flex-shrink:0;touch-action:none;}
 .win-titlebar:active{cursor:grabbing;}
+/* While a window is being dragged: no text selection anywhere, grab cursor. */
+html.nx-dragging, html.nx-dragging *{user-select:none !important;-webkit-user-select:none !important;}
+html.nx-dragging .win-titlebar,
+html.nx-dragging .nx-app-frame{cursor:grabbing;}
 .win-ic{font-size:14px;margin-right:8px;}
 .win-title{font-size:12.5px;font-weight:600;color:var(--txt-bright);flex:1;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}

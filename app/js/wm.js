@@ -4,6 +4,7 @@
 const WM = (() => {
   const layer = () => $('#windowLayer');
   let z = 100, wins = [], cascade = 0;
+  const TOPBAR = 30;
 
   function focus(win){
     z++;
@@ -13,23 +14,61 @@ const WM = (() => {
       d.classList.toggle('running', wins.some(w=>w.id===d.dataset.id));
   }
 
+  /* Keep a window reachable: the title bar (and its close button) can never
+     be dragged outside the viewport. */
+  function place(o, left, top){
+    const w = o.el.offsetWidth || 340;
+    const tb = o.el.querySelector('.win-titlebar');
+    const th = tb ? tb.offsetHeight : 32;
+    const minL = Math.min(0, innerWidth - w), maxL = Math.max(0, innerWidth - w);
+    const maxT = Math.max(TOPBAR, innerHeight - th - 6);
+    o.el.style.left = clamp(left, minL, maxL) + 'px';
+    o.el.style.top  = clamp(top,  TOPBAR, maxT) + 'px';
+  }
+
+  /* One pointer gesture for drag and resize. Pointer capture keeps the events
+     coming even when the cursor leaves the handle; the root class suppresses
+     text selection for the duration. */
+  function gesture(handle, ev, onMove){
+    if(ev.button > 0) return;
+    try{ handle.setPointerCapture(ev.pointerId); }catch(e){}
+    document.documentElement.classList.add('nx-dragging');
+    const move = e => { if(e.pointerId === ev.pointerId) onMove(e); };
+    const end = e => {
+      if(e && e.pointerId !== undefined && e.pointerId !== ev.pointerId) return;
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', end);
+      handle.removeEventListener('pointercancel', end);
+      handle.removeEventListener('lostpointercapture', end);
+      try{ handle.releasePointerCapture(ev.pointerId); }catch(err){}
+      document.documentElement.classList.remove('nx-dragging');
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+    handle.addEventListener('lostpointercapture', end);
+  }
+
   function create({id, title, icon, width=680, height=460, mount, noDock}){
     if(id){
       const ex = wins.find(w => w.id === id);
-      if(ex){ ex.el.classList.remove('hidden'); focus(ex); return ex; }
+      if(ex){ ex.el.classList.remove('hidden'); ex.min = false; focus(ex); return ex; }
     }
     const winId = id || 'win' + (++cascade);
-    const dEl = el('div',{class:'win','data-app':id||'', style:`width:${Math.min(width, innerWidth-20)}px;height:${Math.min(height, innerHeight-100)}px;left:${40 + (cascade%7)*34 + 60}px;top:${38 + (cascade%5)*26}px;z-index:${++z}`});
+    const dEl = el('div',{class:'win','data-app':id||'',
+      style:`width:${Math.min(width, innerWidth-20)}px;height:${Math.min(height, innerHeight-100)}px;z-index:${++z}`});
+    const wbtn = (label, glyph, fn, cls) => el('button',
+      {class:'win-btn'+(cls?' '+cls:''), type:'button', title:label, 'aria-label':label, onclick:fn}, glyph);
     const titlebar = el('div',{class:'win-titlebar'},
       el('span',{class:'win-ic'}, NX.iconEl ? NX.iconEl(id||'info','sm') : icon),
       el('span',{class:'win-title'},title),
       el('div',{class:'win-btns'},
-        el('button',{class:'win-btn',title:'Snap left',onclick:()=>NX.desks&&NX.desks.snap(o,'left')}, 'L'),
-        el('button',{class:'win-btn',title:'Snap right',onclick:()=>NX.desks&&NX.desks.snap(o,'right')}, 'R'),
-        el('button',{class:'win-btn',title:'Split screen',onclick:()=>NX.desks&&NX.desks.split()}, 'S'),
-        el('button',{class:'win-btn',title:'Minimize',onclick:()=>minimize(o)}, '–'),
-        el('button',{class:'win-btn',title:'Maximize',onclick:()=>toggleMax(o)}, '□'),
-        el('button',{class:'win-btn close',title:'Close',onclick:()=>close(o)}, '✕')));
+        wbtn('Snap left','L', ()=>NX.desks&&NX.desks.snap(o,'left')),
+        wbtn('Snap right','R', ()=>NX.desks&&NX.desks.snap(o,'right')),
+        wbtn('Split screen','S', ()=>NX.desks&&NX.desks.split()),
+        wbtn('Minimize','–', ()=>minimize(o)),
+        wbtn('Maximize','□', ()=>toggleMax(o)),
+        wbtn('Close window','✕', ()=>close(o),'close')));
     const body = el('div',{class:'win-body'});
     const rzE = el('div',{class:'rz'}), rzS = el('div',{class:'rz s'}), rzSE = el('div',{class:'rz se'});
     dEl.append(titlebar, body, rzE, rzS, rzSE);
@@ -37,20 +76,23 @@ const WM = (() => {
     layer().appendChild(dEl);
 
     const o = { id: winId, el: dEl, body, title, icon, min: false, desk:(NX.desks?NX.desks.current():1),
-      close(){ close(o); } };
+      close(){ close(o); }, toggleMax(){ toggleMax(o); } };
+    place(o, 40 + (cascade%7)*34 + 60, 38 + (cascade%5)*26);
 
-    // drag
+    // drag by the title bar — buttons keep their own click handlers.
+    // A maximized window is restored on the first real move, not on press,
+    // so double-click to maximize/restore keeps working.
     titlebar.addEventListener('pointerdown', ev => {
       if(ev.target.closest('.win-btn')) return;
       focus(o);
-      const r = dEl.getBoundingClientRect();
-      if(o.maximized) toggleMax(o);
-      const sx = ev.clientX, sy = ev.clientY;
-      const sl = r.left, st = r.top;
-      const mv = e => { dEl.style.left = clamp(sl+e.clientX-sx, 0, innerWidth-80)+'px';
-                        dEl.style.top = clamp(st+e.clientY-sy, 30, innerHeight-40)+'px'; };
-      const up = () => { removeEventListener('pointermove',mv); removeEventListener('pointerup',up); };
-      addEventListener('pointermove',mv); addEventListener('pointerup',up);
+      let sx = ev.clientX, sy = ev.clientY, sl = dEl.offsetLeft, st = dEl.offsetTop, wasMax = o.maximized;
+      gesture(titlebar, ev, e => {
+        if(wasMax){
+          toggleMax(o); wasMax = false;
+          sl = dEl.offsetLeft; st = dEl.offsetTop; sx = e.clientX; sy = e.clientY;
+        }
+        place(o, sl + e.clientX - sx, st + e.clientY - sy);
+      });
     });
     titlebar.addEventListener('dblclick', () => toggleMax(o));
     dEl.addEventListener('pointerdown', () => focus(o));
@@ -58,13 +100,11 @@ const WM = (() => {
     // resize
     const mkRz = (h, dirX, dirY) => h.addEventListener('pointerdown', ev => {
       ev.stopPropagation(); focus(o);
-      const r = dEl.getBoundingClientRect(), sx=ev.clientX, sy=ev.clientY, sw=r.width, sh=r.height;
-      const mv = e => {
+      const sx=ev.clientX, sy=ev.clientY, sw=dEl.offsetWidth, sh=dEl.offsetHeight;
+      gesture(h, ev, e => {
         dEl.style.width = clamp(sw + (e.clientX-sx)*dirX, 340, innerWidth)+'px';
         dEl.style.height = clamp(sh + (e.clientY-sy)*dirY, 220, innerHeight)+'px';
-      };
-      const up = () => { removeEventListener('pointermove',mv); removeEventListener('pointerup',up); };
-      addEventListener('pointermove',mv); addEventListener('pointerup',up);
+      });
     });
     mkRz(rzE,1,0); mkRz(rzS,0,1); mkRz(rzSE,1,1);
 
@@ -117,6 +157,6 @@ const WM = (() => {
     if(o){ o.el.classList.remove('hidden'); o.min=false; focus(o); }
   }
 
-  return { create, focus, close, focusApp, minimizeApp, list: ()=>wins };
+  return { create, focus, close, focusApp, minimizeApp, toggleMax, list: ()=>wins };
 })();
 NX.WM = WM;

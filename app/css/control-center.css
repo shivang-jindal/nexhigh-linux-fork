@@ -172,6 +172,7 @@
     cursor: move;
     user-select: none;
     flex-shrink: 0;
+    touch-action: none;
 }
 .nx-app-frame-title { font-size: 12px; font-weight: 700; letter-spacing: .04em; }
 .nx-app-frame-spacer { flex: 1; }

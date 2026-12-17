@@ -38,7 +38,7 @@
     return el('span', { class: 'nx-cc-badge ' + (kind || '') }, text);
   }
 
-  function mount(body) {
+  function mount(body, win) {
     const root = el('div', { class: 'nx-cc' });
     const notice = el('div', { class: 'nx-cc-notice hidden' });
     function say(text) { notice.textContent = text; notice.classList.remove('hidden'); }
@@ -46,7 +46,10 @@
     root.appendChild(el('div', { class: 'nx-cc-head' },
       el('div', {}, el('h2', {}, 'Settings & Application Control'),
         el('div', { class: 'nx-cc-help' }, 'Preferences, editions, classroom, data and permissions')),
-      badge('v1.3.0')));
+      el('div', { style: 'display:flex;align-items:center;gap:8px;flex-shrink:0' },
+        badge('v1.3.0'),
+        win ? el('button', { class: 'nx-cc-action', type: 'button',
+          'aria-label': 'Close settings window', onclick: () => win.close() }, 'Close') : null)));
     root.appendChild(notice);
 
     const grid = el('div', { class: 'nx-cc-grid' });

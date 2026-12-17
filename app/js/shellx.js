@@ -132,7 +132,7 @@
   NX.notificationCenter=notificationCenter;
 
   /* ---------------- full Settings app ---------------- */
-  function mountSettings(body){
+  function mountSettings(body, win){
     const cats=[
       ['system','System'],['personalization','Personalization'],['apps','Apps'],['accounts','Accounts'],
       ['privacy','Privacy & security'],['sound','Sound'],['storage','Storage & ejection'],['about','About']
@@ -274,7 +274,8 @@
     body.appendChild(el('div',{class:'app settings-app'},
       el('div',{class:'card',style:'flex-shrink:0'},
         el('div',{class:'row'},el('h3',{},NX.iconEl('settings','sm'),'Settings'),
-          el('div',{class:'spacer'}),el('span',{class:'tag'},'System control panel'))),
+          el('div',{class:'spacer'}),el('span',{class:'tag'},'System control panel'),
+          win ? el('button',{class:'btn sm', type:'button', 'aria-label':'Close settings window', onclick:()=>win.close()},'Close') : null)),
       el('div',{class:'settings-wrap'},nav,content)));
   }
 

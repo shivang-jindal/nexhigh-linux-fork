@@ -15,6 +15,7 @@
   ];
 
   function frame(body, title) {
+    const label = title || 'Application';
     const computed = getComputedStyle(body);
     const pos = computed.position === 'static' ? 'fixed' : computed.position;
     body.style.position = pos;
@@ -25,32 +26,38 @@
         body.style.top = Math.max(0, r.top) + 'px';
       }
     }
-    const head = el('div', { class: 'nx-app-frame' },
-      el('div', { class: 'nx-app-frame-title' }, title || 'Application'),
+    const head = el('div', { class: 'nx-app-frame', role: 'toolbar', 'aria-label': label + ' window controls' },
+      el('div', { class: 'nx-app-frame-title' }, label),
       el('div', { class: 'nx-app-frame-spacer' }),
-      el('button', { class: 'nx-app-frame-close', title: 'Close application' }, '✕'));
+      el('button', { class: 'nx-app-frame-close', type: 'button',
+        title: 'Close application', 'aria-label': 'Close ' + label }, '✕'));
     body.insertBefore(head, body.firstChild);
     head.querySelector('.nx-app-frame-close').addEventListener('click', () => {
       if (typeof body.onclose === 'function') body.onclose();
       body.remove();
     });
-    let dragging = false, ox = 0, oy = 0;
+    let drag = null;
     head.addEventListener('pointerdown', e => {
-      if (e.target.closest('button')) return;
-      dragging = true;
+      if (e.button > 0 || e.target.closest('button')) return;
       const r = body.getBoundingClientRect();
-      ox = e.clientX - r.left; oy = e.clientY - r.top;
+      drag = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top };
       try { head.setPointerCapture(e.pointerId); } catch (err) {}
+      document.documentElement.classList.add('nx-dragging');
     });
     head.addEventListener('pointermove', e => {
-      if (!dragging) return;
+      if (!drag || e.pointerId !== drag.id) return;
       const w = body.offsetWidth, h = body.offsetHeight;
-      body.style.left = Math.max(0, Math.min(innerWidth - w, e.clientX - ox)) + 'px';
-      body.style.top = Math.max(0, Math.min(innerHeight - h, e.clientY - oy)) + 'px';
+      body.style.left = Math.max(0, Math.min(innerWidth - w, e.clientX - drag.ox)) + 'px';
+      body.style.top = Math.max(0, Math.min(innerHeight - h, e.clientY - drag.oy)) + 'px';
     });
-    const up = () => { dragging = false; };
+    const up = e => {
+      if (drag && e && e.pointerId !== drag.id) return;
+      drag = null;
+      document.documentElement.classList.remove('nx-dragging');
+    };
     head.addEventListener('pointerup', up);
     head.addEventListener('pointercancel', up);
+    head.addEventListener('lostpointercapture', up);
     return head;
   }
 
