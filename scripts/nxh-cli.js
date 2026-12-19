@@ -77,10 +77,17 @@ function serve() {
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
     '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
   const port = parseInt(process.env.PORT || '8088', 10);
+  const rootAbs = path.resolve(APP);
   http.createServer((req, res) => {
-    let p = decodeURIComponent(req.url.split('?')[0]);
+    let p;
+    try { p = decodeURIComponent(req.url.split('?')[0]); }
+    catch { res.writeHead(400, { 'Cache-Control': 'no-store' }); res.end('bad request'); return; }
     if (p === '/') p = '/index.html';
-    const f = path.join(APP, p);
+    // Confine every request to app/: '/../package.json' (or its encoded form)
+    // must never escape the served tree.
+    const f = path.resolve(rootAbs, p.replace(/^\/+/, ''));
+    const within = f === rootAbs || f.startsWith(rootAbs + path.sep);
+    if (!within) { res.writeHead(403, { 'Cache-Control': 'no-store' }); res.end('forbidden'); return; }
     fs.readFile(f, (err, data) => {
       if (err) { res.writeHead(404, { 'Cache-Control': 'no-store' }); res.end('not found'); return; }
       res.writeHead(200, {

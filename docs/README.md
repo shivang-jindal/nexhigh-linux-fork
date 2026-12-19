@@ -16,7 +16,7 @@ a boot sequence, login manager, window manager and dock.
 - **Option A (offline):** double-click `index.html` (Chromium/Edge/Firefox).
 - **Option B (served):** `npx serve .` or any static server, then open the URL.
 - **Login:** `root` / `toor` (press Enter — hint's on screen).
-- **Keyboard:** `Alt+A` = arsenal menu · `Ctrl+Alt+T` = new shell · `Tab` = autocomplete · `↑/↓` = history · `Ctrl+R` = bash-style reverse-i-search over history (Enter runs the match, Esc keeps typing) · `|` pipes and `>` `>>` redirections work.
+- **Keyboard:** `Alt+A` = arsenal menu · `Ctrl+Alt+T` = new shell · `Alt+W` / `Alt+M` / `Alt+Enter` = close / minimize / maximize the focused window · `Tab` = autocomplete · `↑/↓` = history · `Ctrl+R` = bash-style reverse-i-search over history (Enter runs the match, Esc keeps typing) · `|` pipes and `>` `>>` redirections work.
 
 ### 🔌 Host Bridge — use REAL tools installed on your machine
 A browser page cannot execute host binaries on its own. But you can opt in to a small local

@@ -1,5 +1,16 @@
 ﻿# Changelog
 
+## [Unreleased]
+
+### Added
+
+- Keyboard window controls in the shell: `Alt+W` closes, `Alt+M` minimizes and `Alt+Enter` maximizes/restores the focused window (`WM.focused()` picks the focused or topmost visible window; closing one hands focus to the next). Documented in `docs/DESKS.md` and `docs/README.md`.
+
+### Fixed
+
+- The local static servers (`node scripts/nxh-cli.js serve` and `scripts/dev-server.js`) allowed path traversal: a request like `/../package.json` (or its `%2e%2e` form) escaped `app/` and served arbitrary files. Requests are now resolved and confined to the served root with a proper separator/case-aware check, malformed percent-encoding returns 400 instead of crashing the handler.
+- Minimizing a window and restoring it within the 150 ms animation left it hidden: the delayed "hide" now checks the window is still minimized.
+
 ## [1.3.0] - Real Nexus inside NexHigh
 
 ### Cross-platform packages + explicit app downloads (incremental)

@@ -12,6 +12,7 @@ Every window title bar now has **L**, **R** and **S** buttons:
 - **L / R** — snap the window to the left or right half
 - **S** — split the two most recent windows on the current desk left/right
 Keyboard: `Alt+Left/Right/Up/Down` snap the focused window; `Alt+T` tiles two windows.
+Window controls: `Alt+W` closes, `Alt+M` minimizes, `Alt+Enter` maximizes/restores the focused window.
 Snapped windows show a green outline. Drag or resize still works normally.
 
 ## Layout polish

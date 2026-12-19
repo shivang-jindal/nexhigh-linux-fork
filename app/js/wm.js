@@ -124,11 +124,16 @@ const WM = (() => {
 
   function minimize(o){
     o.el.classList.add('minimizing');
-    setTimeout(()=>{ o.el.classList.add('hidden'); o.el.classList.remove('minimizing'); }, 150);
+    setTimeout(()=>{
+      // The user may have restored the window during the 150 ms animation.
+      if(!o.min) return;
+      o.el.classList.add('hidden');
+      o.el.classList.remove('minimizing');
+    }, 150);
     o.min = true;
   }
   function restore(o){
-    o.el.classList.remove('hidden'); o.min = false; focus(o);
+    o.el.classList.remove('hidden','minimizing'); o.min = false; focus(o);
   }
   function toggleMax(o){
     if(o.maximized){
@@ -147,6 +152,14 @@ const WM = (() => {
     wins = wins.filter(w => w !== o);
     for(const d of [...$('#dock').children])
       if(d.dataset.id === o.id) d.remove();
+    // Hand focus to the topmost remaining window instead of leaving none.
+    const next = topmostVisible();
+    if(next) focus(next);
+  }
+  function topmostVisible(){
+    return wins
+      .filter(w => !w.el.classList.contains('hidden'))
+      .sort((a,b) => (Number(b.el.style.zIndex)||0) - (Number(a.el.style.zIndex)||0))[0] || null;
   }
   function minimizeApp(id){
     const o = wins.find(w => w.id === id);
@@ -157,6 +170,8 @@ const WM = (() => {
     if(o){ o.el.classList.remove('hidden'); o.min=false; focus(o); }
   }
 
-  return { create, focus, close, focusApp, minimizeApp, toggleMax, list: ()=>wins };
+  return { create, focus, close, focusApp, minimizeApp, minimize, restore, toggleMax,
+    focused: ()=> wins.find(w => w.el.classList.contains('focused') && !w.el.classList.contains('hidden')) || topmostVisible(),
+    list: ()=>wins };
 })();
 NX.WM = WM;

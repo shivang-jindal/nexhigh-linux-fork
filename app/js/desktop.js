@@ -198,6 +198,15 @@ NX.desktopReady = () => {
     if(e.altKey && e.key.toLowerCase() === 'a'){ e.preventDefault(); toggleStart(); }
     if(e.ctrlKey && e.altKey && e.key.toLowerCase() === 't'){ e.preventDefault(); NX.openTerminal(); }
     if(e.key === 'Escape') closeMenus();
+    // Window controls for the focused window (Alt+W close, Alt+M minimize,
+    // Alt+Enter maximize/restore) — the mouse-free path for the shell.
+    if(e.altKey && !e.ctrlKey){
+      const k = e.key.toLowerCase();
+      const w = NX.WM && NX.WM.focused ? NX.WM.focused() : null;
+      if(w && k === 'w'){ e.preventDefault(); w.close(); }
+      else if(w && k === 'm'){ e.preventDefault(); NX.WM.minimize(w); }
+      else if(w && e.key === 'Enter'){ e.preventDefault(); w.toggleMax(); }
+    }
   });
 
   // measured frame rate — REAL requestAnimationFrame timing (was a fake % before)

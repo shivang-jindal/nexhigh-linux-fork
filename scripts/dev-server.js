@@ -16,11 +16,20 @@ const MIME = {
 };
 
 http.createServer((req, res) => {
-  let p = decodeURIComponent(req.url.split("?")[0]);
+  let p;
+  try { p = decodeURIComponent(req.url.split("?")[0]); }
+  catch { res.writeHead(400); return res.end("bad request"); }
   if (p.endsWith("/")) p += "index.html";
   const file = path.join(ROOT, p);
-  if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end("forbidden"); }
-  fs.readFile(file, (err, data) => {
+  // Prefix check with a separator (and win32 case folding): 'app2/x' must not
+  // pass just because it shares 'app' as a string prefix.
+  const rootAbs = path.resolve(ROOT);
+  const fileAbs = path.resolve(file);
+  const cmp = (s) => (process.platform === "win32" ? s.toLowerCase() : s);
+  if (cmp(fileAbs) !== cmp(rootAbs) && !cmp(fileAbs).startsWith(cmp(rootAbs) + path.sep)) {
+    res.writeHead(403); return res.end("forbidden");
+  }
+  fs.readFile(fileAbs, (err, data) => {
     if (err) { res.writeHead(404); return res.end("not found: " + p); }
     res.writeHead(200, { "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream",
       "Cache-Control": "no-store, must-revalidate" });
