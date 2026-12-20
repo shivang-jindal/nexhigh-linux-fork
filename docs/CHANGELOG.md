@@ -4,6 +4,26 @@
 
 ### Added
 
+- **Professional Student and Teacher editions.** A single edition policy
+  (`app/js/edition-policy.js`) is enforced at the real entry points, not just
+  the UI: `NX.open`, `nxsh` command dispatch, the Host Bridge API and command
+  handlers, and operating-mode switching. Classroom editions refuse curated-out
+  apps, security-tool commands, the host bridge and mode escalation with a
+  plain-language reason.
+- **Classroom Connection** (`app/js/apps/classroom-app.js`): student
+  class-code/school join panel, a "what is restricted and why" view with access
+  requests, and bounded teacher access codes; teacher roster (local classroom
+  server or labelled cache only), lesson launcher, assignment notes saved to
+  the VFS, and policy controls that mint time-limited grants.
+- Bounded access codes (`NXG1.<payload>.<checksum>`): namespaced items
+  (`app:`, `cmd:`, `bridge:`, `mode:`), automatic expiry (5 min–8 h), revoke,
+  and an honest note that the checksum is integrity, not a secret signature.
+- Focused classroom docks and desktops; `classroom` command; Classroom
+  Connection opens without a Google account in classroom editions.
+- Edition lock for baked classroom ISOs: `?edition=developer` cannot lift the
+  policy of a Student/Teacher image.
+- `browser-check.js --edition student|teacher|developer` edition smoke checks
+  (headless Chrome) and edition-policy tests in `tests/app-editions.test.js`.
 - VM / headless boot: the kernel command line now carries
   `console=tty0 console=ttyS0,115200`, a guarded serial console
   (`/sbin/nexhigh-serial`) runs the NexHigh text shell on ttyS0 when a UART

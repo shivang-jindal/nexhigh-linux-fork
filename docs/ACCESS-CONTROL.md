@@ -16,6 +16,11 @@ explains why instead of pretending.
   "This tool is only available in the Student or Teacher edition."
 - Live Assistant is gated to Developer and Teacher modes; elsewhere it says it is only enabled there.
 - Student mode already hides non-classroom apps with a visible kiosk banner.
+- **Classroom Connection** (`classroom`) is the one exception in classroom editions: it opens
+  without a Google account so a student can join a class by code, read why a tool is restricted and
+  request access. It is local-only and makes no cloud call. Every other app keeps the sign-in gate.
+- Classroom editions also enforce the policy outside the UI: `NX.open`, `nxsh`, the Host Bridge and
+  mode switching refuse restricted tools with an explanation. See `docs/CLASSROOM-EDITIONS.md`.
 
 These are UI/policy gates, not a bypass-proof OS lock. Removing the USB/reboot exits the kiosk.
 

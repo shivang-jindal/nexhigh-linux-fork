@@ -12,6 +12,10 @@ Also available: `education` (student+teacher combined), `quiet` and `redteam`.
 Switch with `nxsh: mode <name>` or edit the recipe. Changing to Developer from Normal requires an
 explicit root policy approval dialog. Mode is stored per browser profile.
 
+In a classroom edition (Student / Teacher / Education) the mode is fixed by the edition:
+`mode <less-restricted>` is refused by the edition policy, and a baked classroom ISO ignores
+`?edition=` overrides. See `docs/CLASSROOM-EDITIONS.md`.
+
 ## Student kiosk — honest boundary
 The Student edition hides non-classroom apps and shows a persistent banner. **It is not a
 bypass-proof OS lock.** Removing the USB drive or rebooting returns the machine to its normal OS —

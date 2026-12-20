@@ -21,7 +21,7 @@ window.NX_EDITION_CONFIGS = {
       'learninglab','questionbank','localai','localworkspace','drivesync','packages',
       'academictools','aiplugins','units','statslab','markdown','textlab',
       'csvexplorer','jsonbeautify','epochconv','timeline','terminal','troubleshooter',
-      'controlcenter'
+      'controlcenter','classroom'
     ],
     deny: [
       'teacherconsole','classreport','sessionerrors','webfilter','hostbridge','hostapps',
@@ -50,7 +50,7 @@ window.NX_EDITION_CONFIGS = {
       'studentmode','localai','localworkspace','drivesync','packages','settings',
       'academictools','aiplugins','units','statslab','markdown','textlab',
       'csvexplorer','jsonbeautify','epochconv','timeline','terminal','troubleshooter',
-      'taskmgr','devcheck','memoryguard','controlcenter'
+      'taskmgr','devcheck','memoryguard','controlcenter','classroom'
     ],
     deny: [
       'webfilter','hostbridge','hostapps','devstudio','codeeditor','kernellab','vpnkit',
@@ -73,7 +73,7 @@ window.NX_EDITION_CONFIGS = {
     categories: ['Security','Network','Forensics','Investigation','Utilities','Games','System','Developer'],
     allow: ['learninglab','aiplugins'],
     deny: ['studentmode','teacherconsole','webfilter','questionbank','classreport',
-      'sessionerrors','irreport','settings2','nexuslauncher']
+      'sessionerrors','irreport','settings2','nexuslauncher','classroom']
   },
 
   education: {
@@ -89,7 +89,7 @@ window.NX_EDITION_CONFIGS = {
       'files','notepad','paint','calculator','calendar','charmap','magnifier','osk',
       'stickies','searchfiles','learninglab','localai','localworkspace','drivesync',
       'shutdown','mediahub','packages','academictools','aiplugins','questionbank',
-      'classreport','sessionerrors','teacherconsole','terminal','controlcenter'
+      'classreport','sessionerrors','teacherconsole','terminal','controlcenter','classroom'
     ],
     deny: ['hostbridge','hostapps','devstudio','codeeditor','kernellab','vpnkit',
       'distrodownloader','heavydownloads','debiancompat','cloudidentity','passkeylab',

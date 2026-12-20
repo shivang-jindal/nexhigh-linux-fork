@@ -53,6 +53,11 @@
   const orig=NX.open;
   NX.open=async function(id){
     const app=NX.apps[id];if(!app)return orig(id);
+    // Classroom Connection is the consent/join surface of the classroom
+    // editions. It opens without a Google account so a student can see what
+    // is restricted and request access; it stays local (no cloud call).
+    const ed=document.documentElement.dataset.edition||'';
+    if(id==='classroom'&&['student','teacher','education'].includes(ed))return orig(id);
     const why=blocked(id,app);
     if(why){NX.toast('Restricted',why,'warn');
       NX.mascot?.say('Restricted',why,{kind:'warn',duration:6000});return;}

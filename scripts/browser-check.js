@@ -30,12 +30,13 @@ const CANDIDATES = [
 const findBrowser = () => CANDIDATES.find(p => { try { return fs.existsSync(p); } catch (e) { return false; } }) || null;
 
 function parseArgs(argv) {
-  const o = { url: null, headed: false, port: 9333, serverPort: 8123 };
+  const o = { url: null, headed: false, port: 9333, serverPort: 8123, edition: null };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--url') o.url = argv[++i];
     else if (argv[i] === '--headed') o.headed = true;
     else if (argv[i] === '--port') o.port = parseInt(argv[++i], 10);
     else if (argv[i] === '--server-port') o.serverPort = parseInt(argv[++i], 10);
+    else if (argv[i] === '--edition') o.edition = argv[++i];
     else throw new Error('unknown argument: ' + argv[i]);
   }
   return o;
@@ -107,7 +108,8 @@ async function main() {
     return 0;
   }
   const server = opts.url ? null : await startServer(opts.serverPort);
-  const url = opts.url || `http://127.0.0.1:${opts.serverPort}/`;
+  const base = opts.url || `http://127.0.0.1:${opts.serverPort}/`;
+  const url = opts.edition ? base + (base.includes('?') ? '&' : '?') + 'edition=' + encodeURIComponent(opts.edition) : base;
   const browser = await launchBrowser(exe, opts.port, opts.headed);
   let pass = 0, fail = 0;
   const check = (name, ok, detail) => {
@@ -135,7 +137,7 @@ async function main() {
     await waitFor(() => evalv(`!document.querySelector('#desktop').classList.contains('hidden')`), 15000);
     check('login shows the desktop', await evalv(`!document.querySelector('#desktop').classList.contains('hidden')`));
     check('arsenal registered every module', await evalv(`(()=>{const a=NX.arsenal;return !a||a.failed.length===0;})()`));
-    check('apps are registered', await evalv(`Object.keys(NX.apps).length > 100`), await evalv(`Object.keys(NX.apps).length`));
+    check('apps are registered', await evalv(`Object.keys(NX.apps).length > ${opts.edition ? 20 : 100}`), await evalv(`Object.keys(NX.apps).length`));
     check('desktop receives focus after login', await evalv(`document.activeElement.id === 'desktop'`), await evalv(`document.activeElement.id || document.activeElement.tagName`));
 
     /* ---- start menu ---- */
@@ -185,12 +187,49 @@ async function main() {
     check('consent dialog is an accessible modal', decision.role === 'dialog' && decision.modal === 'true' && decision.labelled, JSON.stringify(decision));
     check('Escape resolves the consent dialog as cancel', decision.result === 'cancel' && decision.removed, JSON.stringify(decision));
 
+    /* ---- edition enforcement (--edition) ---- */
+    if (opts.edition) {
+      const ed = opts.edition;
+      const classroom = ['student', 'teacher', 'education'].includes(ed);
+      console.log('edition: ' + ed);
+      check('edition is applied', await evalv(`document.documentElement.dataset.edition===${JSON.stringify(ed)}`), await evalv(`document.documentElement.dataset.edition`));
+      check('edition policy module is loaded', await evalv(`!!(NX.editionPolicy && NX.editionPolicy.commandBlocked && NX.editionPolicy.bridgeBlocked)`));
+      if (classroom) {
+        check('restricted apps stay out of the registry', await evalv(`NX.apps.hostbridge===undefined && NX.apps.nmap===undefined`));
+        check('nxsh refuses restricted commands', await evalv(`!!NX.editionPolicy.commandBlocked('mode') && !!NX.editionPolicy.commandBlocked('bridge')`));
+        check('bridge API refuses host execution', await evalv(`(async()=>{const r=await NX.bridge.exec('uname',[]);return !!(r&&r.error&&!r.ok);})()`));
+        check('NX.open refuses a restricted app with an explanation', await evalv(`(async()=>{
+          NX.open('nmap'); await new Promise(r=>setTimeout(r,150));
+          const m=document.querySelector('.modal[role=dialog]');
+          const seen=!!m;
+          if(m) document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+          await new Promise(r=>setTimeout(r,80));
+          return seen;
+        })()`));
+        check('dock is the focused edition dock', await evalv(ed === 'student'
+          ? `!!document.querySelector('#dock .dock-item[data-app="classroom"]') && !document.querySelector('#dock .dock-item[data-app="hub_security"]')`
+          : `!!document.querySelector('#dock .dock-item[data-app="classroom"]') && !!document.querySelector('#dock .dock-item[data-app="teacherconsole"]')`));
+        await evalv(`NX.open('classroom');true`);
+        await waitFor(() => evalv(`!!document.querySelector('.win .app')`), 10000);
+        check('Classroom Connection mounts', await evalv(`/Classroom Connection/.test(document.querySelector('.win')?.textContent||'')`));
+        if (ed === 'student') check('student join panel is present', await evalv(`[...document.querySelectorAll('input')].some(i=>/class code/i.test(i.placeholder||''))`));
+        if (ed === 'teacher') check('teacher roster panel is present', await evalv(`/Class roster/.test(document.body.textContent)`));
+      } else {
+        check('developer edition keeps the Host Bridge app registered', await evalv(`!!NX.apps.hostbridge`));
+        check('developer edition is not restricted', await evalv(`NX.editionPolicy.appBlocked('nmap')===null && NX.editionPolicy.commandBlocked('nmap')===null && NX.editionPolicy.bridgeBlocked('host')===null`));
+      }
+    }
+
     /* ---- settings tabs + Ollama pane ---- */
-    await evalv(`WM.create({id:'settings-probe',title:'Settings',width:900,height:640,mount:NX.apps.settings.mount});true`);
-    check('settings uses a tablist', await evalv(`document.querySelector('.set-nav').getAttribute('role')==='tablist' && document.querySelectorAll('.set-nav [role=tab]').length>=8`));
-    await evalv(`(()=>{const nav=document.querySelector('.set-nav');const first=nav.querySelector('[role=tab]');first.focus();nav.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));})();true`);
-    check('ArrowDown switches settings tabs', await evalv(`document.querySelector('.set-nav [aria-selected=true]').textContent.includes('Personalization')`), await evalv(`document.querySelector('.set-nav [aria-selected=true]')?.textContent`));
-    check('AI & Ollama pane is installed', await evalv(`[...document.querySelectorAll('.set-nav-item')].some(x=>x.textContent.includes('AI & Ollama'))`));
+    if (await evalv(`!!(NX.apps.settings && NX.apps.settings.mount)`)) {
+      await evalv(`WM.create({id:'settings-probe',title:'Settings',width:900,height:640,mount:NX.apps.settings.mount});true`);
+      check('settings uses a tablist', await evalv(`document.querySelector('.set-nav').getAttribute('role')==='tablist' && document.querySelectorAll('.set-nav [role=tab]').length>=8`));
+      await evalv(`(()=>{const nav=document.querySelector('.set-nav');const first=nav.querySelector('[role=tab]');first.focus();nav.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));})();true`);
+      check('ArrowDown switches settings tabs', await evalv(`document.querySelector('.set-nav [aria-selected=true]').textContent.includes('Personalization')`), await evalv(`document.querySelector('.set-nav [aria-selected=true]')?.textContent`));
+      check('AI & Ollama pane is installed', await evalv(`[...document.querySelectorAll('.set-nav-item')].some(x=>x.textContent.includes('AI & Ollama'))`));
+    } else {
+      console.log('  skip settings tab probe (settings app not part of this edition)');
+    }
     check('no page errors or uncaught exceptions', errors.length === 0, errors.slice(0, 3).join(' | '));
   } finally {
     await browser.close();

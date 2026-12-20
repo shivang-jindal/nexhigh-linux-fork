@@ -99,6 +99,11 @@
         const b = el('button', { class: 'nx-cc-launch' + (edition === id ? ' active' : '') },
           el('b', {}, name), el('small', {}, desc));
         b.addEventListener('click', () => {
+          const pol = NX.editionPolicy;
+          if (pol && pol.isClassroom() && id !== edition) {
+            NX.toast('Edition', 'This ' + pol.role().name + ' edition is managed by school policy. Ask for a bounded access code instead of switching editions.', 'warn', 7000);
+            return;
+          }
           const base = location.pathname;
           location.href = base + '?edition=' + id;
         });

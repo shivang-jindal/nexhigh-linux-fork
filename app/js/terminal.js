@@ -401,6 +401,15 @@ const Term = (() => {
     if(!c){ NX.sfx && NX.sfx.error(); io.err(`nxsh: command not found: ${name} — type <b>help</b>`);
       try{ const hint = NX.kaliHint && NX.kaliHint(name); if(hint) io.dim(hint); }catch(_){}
       return; }
+    // Edition policy is enforced here, not only in the UI: a tool hidden from
+    // the desktop must also be refused when typed into the shell.
+    const gate = NX.editionPolicy && NX.editionPolicy.commandBlocked(name);
+    if(gate){
+      NX.sfx && NX.sfx.error();
+      io.err(`nxsh: ${name} is restricted in the ${gate.role} edition.`);
+      io.dim(gate.reason + ' ' + gate.hint);
+      return;
+    }
     try{ return c.r(io, expandGlobs(s, args), rawline, s); }
     catch(e){ io.err('nxsh: ' + name + ' → ' + (e.message||e)); }
   }

@@ -137,8 +137,12 @@ function buildDesktop(){
   const dock = $('#dock');
   if(iconGrid){ iconGrid.setAttribute('role','group'); iconGrid.setAttribute('aria-label','Desktop icons'); }
   if(dock){ dock.setAttribute('role','navigation'); dock.setAttribute('aria-label','Dock'); }
-  const pinned = ['terminal','embedded','hub_security','hub_network','hub_forensics','hub_investigation','hub_utilities','hub_developer','hub_education','hub_games','devstudio','files','settings'];
-  const onDesktop = ['terminal','embedded','hub_security','hub_network','hub_forensics','hub_investigation','hub_utilities','hub_developer','hub_education','hub_games','devstudio'];
+  const defaults = ['terminal','embedded','hub_security','hub_network','hub_forensics','hub_investigation','hub_utilities','hub_developer','hub_education','hub_games','devstudio','files','settings'];
+  const defaultDesktop = ['terminal','embedded','hub_security','hub_network','hub_forensics','hub_investigation','hub_utilities','hub_developer','hub_education','hub_games','devstudio'];
+  // Classroom editions get a focused dock (study / teaching apps first);
+  // Developer and Admin keep the full workstation dock.
+  const pinned = (NX.editionPolicy && NX.editionPolicy.dock()) || defaults;
+  const onDesktop = (NX.editionPolicy && NX.editionPolicy.desktop()) || defaultDesktop;
   for(const id of pinned){
     const app = NX.apps[id];
     if(!app) continue;

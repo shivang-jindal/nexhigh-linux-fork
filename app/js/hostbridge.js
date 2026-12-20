@@ -8,6 +8,17 @@
   const BASE = 'http://127.0.0.1:4711';
   const TOKEN_KEY = 'nxh.bridge.token';
 
+  /* Edition policy: the bridge can run real host programs, so classroom
+   * editions refuse it here as well as in nxsh and the UI. */
+  function editionGate(action){
+    const p = window.NX && NX.editionPolicy;
+    return p && p.bridgeBlocked ? p.bridgeBlocked(action || 'host') : null;
+  }
+  function editionRefusal(action){
+    const gate = editionGate(action);
+    return gate ? { ok: false, error: gate.reason + ' ' + gate.hint } : null;
+  }
+
   const bridge = {
     live: (typeof location!=='undefined' && location.port==='8088'),
     connected: false,
@@ -22,6 +33,8 @@
       // produce a failed fetch (CORS/console noise). Probe only on explicit user action.
     },
     setToken(t){
+      const gate = editionGate('host');
+      if (gate) { if (NX.toast) NX.toast('Host Bridge', gate.reason, 'warn'); return false; }
       this.token = String(t || '').trim();
       try {
         if (this.token) localStorage.setItem(TOKEN_KEY, this.token);
@@ -37,6 +50,8 @@
 
     async probe(silent){
       this.lastError = '';
+      const gate = editionGate('host');
+      if (gate) { this.connected = false; this.tools = []; this.lastError = gate.reason; if (!silent && NX.toast) NX.toast('Host Bridge', gate.reason, 'warn'); this.emit(); return false; }
       if (this.live && NX.devplatform && NX.devplatform.live){
         const p = await NX.devplatform.live.probe();
         this.connected = !!p.ok; this.lastError = p.ok?'':(p.error||'live bridge unreachable');
@@ -71,6 +86,8 @@
     },
 
     async exec(cmd, args, timeout){
+      const refusal = editionRefusal('exec');
+      if (refusal) return refusal;
       if (this.live && NX.devplatform && NX.devplatform.live)
         return NX.devplatform.live.exec(cmd,args);
       if (!this.connected) return { ok:false, error:'bridge not connected' };
@@ -87,6 +104,8 @@
     /* optional explicit matching Windows .exe/.msi download + launch;
        requires user confirmation + trusted source + verified SHA256. */
     async downloadInstall(options){
+      const refusal = editionRefusal('exec');
+      if (refusal) return refusal;
       if(this.live)return {ok:false,error:'Windows host feature only; matching Alpine .apk / separate Debian .deb / Linux routes are separate'};
       if(!this.connected)return {ok:false,error:'bridge not connected'};
       try{const r=await fetch(BASE+'/apps/download-install',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+this.token},body:JSON.stringify(options||{})});return await r.json();}
@@ -121,6 +140,8 @@
       } catch(e){ return { ok:false, error:String(e.message||e) }; }
     },
     async launch(key){
+      const refusal = editionRefusal('exec');
+      if (refusal) return refusal;
       if (!this.connected) return { ok:false, error:'bridge not connected' };
       try {
         const r = await fetch(BASE + '/launch', {
@@ -158,6 +179,8 @@
   NX.cmds = NX.cmds || {};
   NX.cmds.host = { name:'host', desc:'run real host tools via the local bridge', usage:'status|list|<tool> [args…]',
     r: async (io, a) => {
+      const refusal = editionRefusal('host');
+      if (refusal){ io.err('host: ' + refusal.error); return; }
       const sub = (a && a[0] || 'status').toLowerCase();
       if (sub === 'status'){
         io.print('Host Bridge (' + (bridge.live?'LIVE LINUX CGI':'WINDOWS AGENT') + '): ' + (bridge.connected ? 'CONNECTED' : 'not connected'));
@@ -186,6 +209,8 @@
   };
   NX.cmds.bridge = { name:'bridge', desc:'configure the local host bridge', usage:'<token>|status|off',
     r: async (io, a) => {
+      const refusal = editionRefusal('host');
+      if (refusal){ io.err('bridge: ' + refusal.error); return; }
       const v = (a && a[0] || 'status').toLowerCase();
       if (v === 'off'){ bridge.clearToken(); io.ok('bridge token cleared — disconnected'); return; }
       if (v === 'status'){ io.print('bridge: ' + (bridge.connected ? 'CONNECTED' : 'not connected')); return; }

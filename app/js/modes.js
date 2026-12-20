@@ -32,6 +32,10 @@
   function info(){return Object.assign({id:mode},MODES[mode]);}
   async function set(next,rootApproved){
     if(!MODES[next])throw new Error('unknown mode: '+next);
+    if(NX.editionPolicy&&NX.editionPolicy.modeBlocked){
+      const gate=NX.editionPolicy.modeBlocked(next);
+      if(gate){ NX.toast('Mode',gate.reason,'warn'); return {ok:false,blocked:gate}; }
+    }
     if(next==='developer'&&mode==='normal'&&!rootApproved){
       const r=await NX.runRequest('Upgrade policy to Developer mode?',
         'Developer mode exposes host bridges, package installers and code execution tools. This requires a root-level policy decision.');

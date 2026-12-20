@@ -51,6 +51,26 @@ function loadEditionConfigs() {
   vm.runInContext(fs.readFileSync(path.join(JS, 'edition-configs.js'), 'utf8'), ctx, { filename: 'edition-configs.js' });
   return ctx.window.NX_EDITION_CONFIGS;
 }
+/* Load the real edition-policy module with just enough browser surface to
+ * exercise its enforcement decisions (no DOM is touched at load time). */
+function loadEditionPolicy(edition) {
+  const store = new Map();
+  const ctx = {
+    console,
+    btoa, atob, TextEncoder, TextDecoder,
+    localStorage: {
+      getItem: k => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: k => store.delete(k)
+    },
+    document: { documentElement: { dataset: { edition } } },
+    NX: { apps: {}, cmds: {}, toast() {}, decide: async () => ({ id: 'cancel' }) }
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(JS, 'edition-policy.js'), 'utf8'), ctx, { filename: 'edition-policy.js' });
+  return ctx;
+}
 
 test('app registry', async t => {
   const regs = registrations();
@@ -151,5 +171,114 @@ test('edition matrix', async t => {
         assert.ok((configs[id].deny || []).includes(appId), id + ' must explicitly deny ' + appId);
       }
     }
+  });
+});
+
+test('edition policy', async t => {
+  const configs = loadEditionConfigs();
+
+  await t.test('matrix covers every edition and keeps developer/admin open', () => {
+    for (const id of Object.keys(configs)) {
+      const p = loadEditionPolicy(id).NXEditionPolicyCore;
+      assert.ok(p.MATRIX[id], id + ' missing from the policy matrix');
+    }
+    const dev = loadEditionPolicy('developer').NXEditionPolicyCore;
+    assert.strictEqual(dev.appBlocked('nmap'), null);
+    assert.strictEqual(dev.commandBlocked('nmap'), null);
+    assert.strictEqual(dev.bridgeBlocked('host'), null);
+    assert.strictEqual(dev.modeBlocked('developer'), null);
+    assert.strictEqual(dev.roleName('developer', true), 'Admin');
+    assert.strictEqual(dev.roleName('developer', false), 'Developer');
+    // an admin account does not silently turn a Student kiosk into a workstation
+    assert.strictEqual(dev.roleName('student', true), 'Student');
+  });
+
+  await t.test('student and teacher refuse apps, commands, bridge and mode', () => {
+    for (const id of ['student', 'teacher', 'education']) {
+      const ctx = loadEditionPolicy(id);
+      ctx.NX.appRegistrySnapshot = { nmap: { name: 'nxmap', cat: 'Network' }, codeeditor: { name: 'Code Editor', cat: 'Developer' } };
+      ctx.NX.kaliTools = { nmap: { c: 'Info Gathering' } };
+      const p = ctx.NXEditionPolicyCore;
+      assert.ok(p.appBlocked('nmap'), id + ' must block a curated-out app');
+      assert.ok(p.commandBlocked('nmap'), id + ' must block the matching command');
+      assert.ok(p.commandBlocked('mode'), id + ' must block mode switching');
+      assert.ok(p.commandBlocked('bridge'), id + ' must block the bridge command');
+      assert.strictEqual(p.commandBlocked('ls'), null, id + ' must keep basic shell commands');
+      assert.ok(p.bridgeBlocked('host'), id + ' must refuse the host bridge');
+      assert.ok(p.modeBlocked('developer'), id + ' must refuse developer mode');
+      assert.strictEqual(p.modeBlocked(id), null, id + ' can keep its own mode');
+    }
+  });
+
+  await t.test('restrictions are enforced in NX.open, nxsh, mode and the bridge code', () => {
+    const terminal = fs.readFileSync(path.join(JS, 'terminal.js'), 'utf8');
+    const hostbridge = fs.readFileSync(path.join(JS, 'hostbridge.js'), 'utf8');
+    const modes = fs.readFileSync(path.join(JS, 'modes.js'), 'utf8');
+    const policy = fs.readFileSync(path.join(JS, 'edition-policy.js'), 'utf8');
+    assert.match(terminal, /NX\.editionPolicy[\s\S]{0,160}commandBlocked/);
+    assert.match(hostbridge, /bridgeBlocked/);
+    assert.match(modes, /modeBlocked/);
+    assert.match(policy, /NX\.open\s*=\s*async/);
+  });
+
+  await t.test('bounded access codes: round trip, expiry, tamper rejection', () => {
+    const p = loadEditionPolicy('student').NXEditionPolicyCore;
+    const now = 1_700_000_000_000;
+    const made = p.encodeGrant({ items: ['app:nmap', 'cmd:nmap', 'bridge:host'], minutes: 30, label: 'Networking lab', by: 'Teacher', now });
+    assert.ok(made.ok);
+    const decoded = p.decodeGrant(made.code, now + 60_000);
+    assert.ok(decoded.ok);
+    assert.deepStrictEqual([...decoded.grant.items], ['app:nmap', 'cmd:nmap', 'bridge:host']);
+    assert.strictEqual(p.decodeGrant(made.code, now + 31 * 60_000).error, 'expired');
+    const tampered = made.code.slice(0, -1) + (made.code.endsWith('0') ? '1' : '0');
+    assert.strictEqual(p.decodeGrant(tampered, now).error, 'checksum');
+    assert.strictEqual(p.encodeGrant({ items: [], minutes: 30 }).error, 'empty');
+    assert.strictEqual(p.decodeGrant('not-a-code', now).error, 'malformed');
+  });
+
+  await t.test('a grant unlocks exactly what it names; revoking restores the restriction', () => {
+    const ctx = loadEditionPolicy('student');
+    ctx.NX.appRegistrySnapshot = { nmap: { name: 'nxmap' } };
+    ctx.NX.kaliTools = { nmap: {} };
+    const p = ctx.NXEditionPolicyCore;
+    assert.ok(p.commandBlocked('nmap'));
+    const made = p.encodeGrant({ items: ['cmd:nmap'], minutes: 20, label: 'one lesson' });
+    assert.ok(p.applyCode(made.code).ok);
+    assert.strictEqual(p.commandBlocked('nmap'), null);
+    assert.ok(p.commandBlocked('mode')); // unrelated restriction stays
+    p.revokeAll();
+    assert.ok(p.commandBlocked('nmap'));
+  });
+
+  await t.test('classroom configs ship the focused apps and the dock resolves', () => {
+    for (const id of ['student', 'teacher']) {
+      const p = loadEditionPolicy(id).NXEditionPolicyCore;
+      const dock = p.MATRIX[id].dock;
+      assert.ok(dock.includes('classroom'), id + ' dock should lead with Classroom Connection');
+      for (const appId of dock) assert.ok(configs[id].allow.includes(appId), id + ' dock app not allowed: ' + appId);
+      for (const appId of ['hostbridge', 'devstudio', 'nmap']) {
+        assert.ok((configs[id].deny || []).includes(appId), id + ' must deny ' + appId);
+      }
+    }
+    assert.ok((configs.developer.deny || []).includes('classroom'), 'developer stays unchanged: no classroom app');
+  });
+
+  await t.test('a baked classroom ISO is locked to its edition', () => {
+    const load = (recipe, query) => {
+      const ctx = { console, location: { search: query }, URLSearchParams, document: { documentElement: { dataset: {} } }, NX: {} };
+      ctx.window = ctx;
+      ctx.window.NX_RECIPE = recipe;
+      ctx.window.NX_EDITION_CONFIGS = loadEditionConfigs();
+      vm.createContext(ctx);
+      vm.runInContext(fs.readFileSync(path.join(JS, 'edition.js'), 'utf8'), ctx, { filename: 'edition.js' });
+      return ctx.document.documentElement.dataset.edition;
+    };
+    assert.strictEqual(load({ name: 'student', edition: 'student' }, '?edition=developer'), 'student');
+    assert.strictEqual(load({ name: 'teacher', edition: 'teacher' }, '?edition=developer'), 'teacher');
+    // a developer image stays free to preview a classroom edition
+    assert.strictEqual(load({ name: 'developer', edition: 'developer' }, '?edition=student'), 'student');
+    // no baked recipe (browser build): the query string selects
+    assert.strictEqual(load(null, '?edition=teacher'), 'teacher');
+    assert.strictEqual(load(null, ''), 'developer');
   });
 });
