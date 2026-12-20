@@ -19,7 +19,7 @@ ck('Ed25519 signature valid',crypto.verify(null,manifestBytes,pub,sig));
 ck('metadata arch x86_64',manifest.arch==='x86_64');
 ck('metadata alpine 3.22.7',manifest.alpine==='3.22.7');
 ck('versioned',!!manifest.version);
-ck('three editions',(manifest.editions||[]).length===3&&manifest.editions.includes('student')&&manifest.editions.includes('developer')&&manifest.editions.includes('education'),(manifest.editions||[]).join(','));
+ck('all editions present',['student','teacher','developer','education'].every(e=>(manifest.editions||[]).includes(e)),(manifest.editions||[]).join(','));
 
 // SHA256SUMS present + parseable
 const sumsPath=path.join(OUT,'SHA256SUMS');ck('SHA256SUMS present',fs.existsSync(sumsPath));

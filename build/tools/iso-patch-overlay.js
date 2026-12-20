@@ -5,6 +5,7 @@
 // the contiguous window; relocate the small .alpine-release marker if it sits inside the
 // new window; patch both PVD + Joliet root records. GPT/MBR/El-Torito untouched.
 const fs = require("fs");
+const path = require("path");
 
 // usage: node iso-patch-overlay.js [image-in] [overlay.gz] [image-out]
 // defaults patch the stock flashable ISO in place, exactly as before.
