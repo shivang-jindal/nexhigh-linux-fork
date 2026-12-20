@@ -1,0 +1,73 @@
+#!/bin/sh
+# /sbin/nexhigh-hwreport - hardware capability report for the live system.
+#
+# Prints a short summary to the console and writes the full report to
+# /var/log/nexhigh-hwreport.txt (also useful from a VM: `cat` it over the
+# serial console). Every probe is best-effort - the report never fails a boot.
+
+OUT=/var/log/nexhigh-hwreport.txt
+mkdir -p /var/log 2>/dev/null
+
+cpu=$(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo 2>/dev/null | head -n 1)
+[ -n "$cpu" ] || cpu=$(sed -n 's/^Hardware[[:space:]]*: //p' /proc/cpuinfo 2>/dev/null | head -n 1)
+[ -n "$cpu" ] || cpu="unknown CPU"
+cores=$(grep -c '^processor' /proc/cpuinfo 2>/dev/null)
+[ -n "$cores" ] || cores=1
+mem=$(awk '/^MemTotal:/ { printf "%d", $2 / 1024 }' /proc/meminfo 2>/dev/null)
+swap=$(awk '/^SwapTotal:/ { printf "%d", $2 / 1024 }' /proc/meminfo 2>/dev/null)
+
+if [ -d /sys/firmware/efi ]; then firmware="UEFI"; else firmware="BIOS/CSM"; fi
+if grep -q ' hypervisor ' /proc/cpuinfo 2>/dev/null; then machine="virtual machine"; else machine="physical machine"; fi
+
+vendor=$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)
+product=$(cat /sys/class/dmi/id/product_name 2>/dev/null)
+disks=$(ls /sys/block 2>/dev/null | grep -Ev '^(loop|ram|sr|dm-|zram)' | tr '\n' ' ')
+nics=$(ls /sys/class/net 2>/dev/null | grep -vx lo | tr '\n' ' ')
+# PCI classes straight from sysfs (driver modules may not be loaded yet and
+# lspci is not part of the base system): 0x02xx = network, 0x03xx = display.
+pci_net=""; pci_gpu=""
+for d in /sys/bus/pci/devices/*; do
+  [ -r "$d/class" ] || continue
+  cls=$(cat "$d/class" 2>/dev/null)
+  v=$(cat "$d/vendor" 2>/dev/null); v=${v#0x}
+  dev=$(cat "$d/device" 2>/dev/null); dev=${dev#0x}
+  case "$cls" in
+    0x02*) pci_net="$pci_net $v:$dev " ;;
+    0x03*) pci_gpu="$pci_gpu $v:$dev " ;;
+  esac
+done
+gpu=$(ls /sys/class/drm 2>/dev/null | grep -E '^card[0-9]+$' | tr '\n' ' ')
+if [ -c /dev/ttyS0 ]; then serial="/dev/ttyS0"; else serial="none"; fi
+case "$(uname -m)" in
+  x86_64) arch="x86_64 (64-bit)" ;;
+  i?86)   arch="i686 (32-bit)" ;;
+  *)      arch="$(uname -m)" ;;
+esac
+
+{
+  echo "NexHigh hardware capability report"
+  echo "date:        $(date -u '+%Y-%m-%d %H:%M:%S UTC' 2>/dev/null)"
+  echo "kernel:      $(uname -sr)"
+  echo "arch:        $arch"
+  echo "firmware:    $firmware"
+  echo "machine:     $machine"
+  echo "vendor:      ${vendor:-unknown}"
+  echo "product:     ${product:-unknown}"
+  echo "cpu:         $cpu"
+  echo "cores:       $cores"
+  echo "memory:      ${mem:-?} MiB RAM, ${swap:-0} MiB swap"
+  echo "block devs:  ${disks:-none}"
+  echo "network:     if: ${nics:-none} pci:${pci_net:- none}"
+  echo "graphics:    card: ${gpu:-none} pci:${pci_gpu:- none}"
+  echo "serial:      $serial"
+  command -v lspci >/dev/null 2>&1 && { echo "--- pci ---"; lspci 2>/dev/null; }
+  echo "--- kernel modules of interest ---"
+  lsmod 2>/dev/null | grep -E '^(kvm|virtio|e1000|8139|ata_piix|sr_mod|usb_storage)' | head -n 12
+} >"$OUT" 2>/dev/null
+
+echo "[hw] ${arch} · ${cores} cores · ${mem:-?} MiB RAM · ${firmware} · ${machine}"
+echo "[hw] cpu: $cpu"
+echo "[hw] net: ${nics:-none} pci:${pci_net:-none} · gpu: ${gpu:-none} pci:${pci_gpu:-none} · serial: $serial"
+echo "[hw] full report: $OUT"
+
+exit 0

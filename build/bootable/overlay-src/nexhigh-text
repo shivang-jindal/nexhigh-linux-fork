@@ -1,0 +1,62 @@
+#!/bin/sh
+# /sbin/nexhigh-text — NexHigh Linux hybrid boot shell (Path C)
+#
+# Respawns on tty1 from /etc/inittab. Phase 1 is a REAL text session on the
+# real Linux console (busybox ash underneath); phase 2 installs the graphical
+# stack and kiosk-launches the full NexHigh desktop from /opt/nexhigh.
+#
+# Everything uses the live system's actual tools: ip, udhcpc, apk, busybox
+# httpd, xinit — when something fails it fails for real and tells you why.
+
+. /etc/nexhigh/nexenv          # net / install / kiosk / status / nexhelp
+
+clear
+cat <<'NEXH'
+
+  ███╗   ██╗███████╗██╗  ██╗██╗  ██╗ █████╗ ██████╗ ██╗
+  ████╗  ██║██╔════╝╚██╗██╔╝██║  ██║██╔══██╗██╔══██╗██║
+  ██╔██╗ ██║█████╗   ╚███╔╝ ███████║███████║██████╔╝██║
+  ██║╚██╗██║██╔══╝   ██╔██╗ ██╔══██║██╔══██║██╔══██╗██║
+  ██║ ╚████║███████╗██╔╝ ██╗██║  ██║██║  ██║██║  ██║██║
+  ╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝
+
+  NexHigh Linux 3.22 'Halcyon' — real Alpine Linux underneath
+  hybrid boot: text shell now → graphical kiosk desktop after install
+
+NEXH
+
+echo "  This is a genuine terminal on a genuinely booted Linux system."
+echo "  The full NexHigh arsenal lives at /opt/nexhigh and is served on"
+echo "  http://127.0.0.1:8088 by the nexhigh OpenRC service."
+echo ""
+echo "  commands:  net · install · kiosk · status · hwreport · recover · persist · sh · help"
+echo ""
+
+welcome
+
+AUTO="$1"
+
+# --------------------------------------------------------------------------- #
+#  automatic flow (Path C): text shell → net → install → kiosk                  #
+# --------------------------------------------------------------------------- #
+
+if [ "$AUTO" = "auto" ]; then
+  if { [ -x /usr/bin/firefox-esr ] || [ -x /usr/bin/chromium ] || [ -x /usr/bin/chromium-browser ]; } && { [ -x /usr/bin/Xorg ] || [ -x /usr/bin/X ]; }; then
+    echo "[*] matching kiosk browser + X already installed; starting offline kiosk."
+    kiosk && echo "[*] kiosk exited - the manual text shell is yours."
+  else
+    echo "[*] NexHigh web arsenal is served at http://127.0.0.1:8088"
+    echo "[*] No packages are installed or downloaded automatically."
+    echo "    Graphical kiosk not ready. To opt in explicitly, run:"
+    echo "      net       (network)"
+    echo "      install   (apk update + X + browser; downloads; approval required)"
+    echo "      kiosk     (start X + kiosk)"
+    echo "    Or use any already installed browser at http://127.0.0.1:8088/index.html"
+  fi
+  echo ""
+  echo "[*] handing over the interactive text shell - type 'help' any time."
+fi
+
+export ENV=/etc/nexhigh/nexenv
+exec /bin/ash -i
+

@@ -140,6 +140,12 @@ const fileMap = [
   ["opt/nexhigh/scripts/kernel-helper.sh", 0o755, "kernel-helper.sh"],
   ["opt/nexhigh/scripts/vpn-helper.sh", 0o755, "vpn-helper.sh"],
   ["opt/nexhigh/scripts/proton-helper.sh", 0o755, "proton-helper.sh"],
+  ["sbin/nexhigh-hwreport",  0o755, "hwreport"],
+  ["sbin/nexhigh-recovery",  0o755, "recovery"],
+  ["sbin/nexhigh-persist",   0o755, "persist"],
+  ["sbin/nexhigh-serial",    0o755, "serial-console"],
+  ["etc/nexhigh/first-run",  0o644, "first-run"],
+  ["etc/.default_boot_services", 0o644, "default-boot-services"],
 ];
 
 fs.writeFileSync(path.join(SRC, "repositories"),

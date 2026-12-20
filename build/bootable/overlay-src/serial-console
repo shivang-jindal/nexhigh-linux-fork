@@ -1,0 +1,11 @@
+#!/bin/sh
+# /sbin/nexhigh-serial - serial console for headless machines and VMs.
+#
+# Started from /etc/inittab on ttyS0. A machine with no UART has no
+# /dev/ttyS0, so the guard below keeps init from respawning us in a loop:
+# sleep an hour, then let init try again (e.g. after a USB serial adapter
+# is plugged in).
+if [ ! -c /dev/ttyS0 ]; then
+  exec sleep 3600
+fi
+exec /sbin/nexhigh-text

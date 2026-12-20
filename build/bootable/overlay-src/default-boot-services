@@ -1,0 +1,4 @@
+# marker: ask the Alpine initramfs to register the default boot services
+# (modloop, hwdrivers, mdev, modules, syslog, ...) when this apkovl is applied.
+# Without it, an apkovl boot skips rc_add for those services and /lib/modules
+# is never mounted - see docs/VM-BOOT-TEST.md.

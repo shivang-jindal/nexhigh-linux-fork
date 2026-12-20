@@ -8,6 +8,8 @@ packaging/nexhigh-launcher/release/
 # Large binaries and build images (GitHub backup)
 browser/nexus/Nexus.exe
 browser/nexus/dxcompiler.dll
-build/bootable/
+build/bootable/*.iso
+build/bootable/*.apkovl.tar.gz
+build/bootable/build/
 release/
 

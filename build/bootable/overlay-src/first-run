@@ -1,0 +1,5 @@
+NexHigh Linux - first run
+This is a live system: nothing you change is saved unless you set up the
+encrypted persistence volume (run: persist unlock, or persist setup /dev/sdX).
+Useful commands: net · install · kiosk · status · hwreport · recover · persist
+The full arsenal is served at http://127.0.0.1:8088

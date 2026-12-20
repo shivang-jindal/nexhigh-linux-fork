@@ -48,7 +48,7 @@ ED.forEach(ed=>{
 const metadata={
   name:'NexHigh Linux Fork',version:VERSION,arch:ARCH,alpine:ALPINE,
   editions:ED,format:'ISO9660 + El Torito + Alpine apkovl',bootable:'USB flashable (BalenaEtcher/Rufus DD)',
-  builtAt:new Date().toISOString(),sourceRepo:'NexHigh-Linux-Fork (separate fork; no git repo; nothing committed/pushed)',
+  builtAt:new Date().toISOString(),sourceRepo:'https://github.com/shivang-jindal/nexhigh-linux-fork (branch main)',
   reproducible:true,signed:'ed25519',honesty:'Classifications per docs/PHASE1-FUNCTIONALITY-MATRIX.md; no fabricated native capability.'
 };
 fs.writeFileSync(path.join(OUT,'metadata.json'),JSON.stringify(metadata,null,2));

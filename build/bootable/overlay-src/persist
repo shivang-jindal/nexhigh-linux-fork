@@ -1,0 +1,119 @@
+#!/bin/sh
+# /sbin/nexhigh-persist - encrypted persistence for the NexHigh live image.
+#
+# The live system runs from RAM: changes are lost on reboot unless they are
+# stored on a persistent volume. This helper manages a LUKS-encrypted
+# partition and commits the Alpine local backup (lbu) onto it - the standard
+# Alpine "diskless persistence" model, with the volume encrypted.
+#
+# Nothing here runs automatically at boot: persistence is opt-in.
+#
+# usage:
+#   nexhigh-persist status           what is present right now
+#   nexhigh-persist check            exit 0 only when a volume is unlocked + mounted
+#   nexhigh-persist unlock           open the LUKS volume and mount it
+#   nexhigh-persist lock             save, unmount, close the volume
+#   nexhigh-persist setup <device>   DESTRUCTIVE: LUKS format + ext4 on <device>
+#   nexhigh-persist save             lbu commit onto the mounted volume
+#   nexhigh-persist restore          lbu restore from the mounted volume
+
+MAPNAME=nexhigh-persist
+MNT=/media/persist
+MAP=/dev/mapper/$MAPNAME
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+mounted() { grep -q " $MNT " /proc/mounts 2>/dev/null; }
+
+luks_magic() { # $1 = block device; true when it starts with the LUKS magic
+  [ -b "$1" ] || return 1
+  [ "$(dd if="$1" bs=1 count=6 2>/dev/null | od -An -tx1 | tr -d ' \n')" = "4c554b53babe" ]
+}
+
+find_luks() {
+  for d in /dev/sd?[0-9]* /dev/vd?[0-9]* /dev/nvme?n?p[0-9]* /dev/mmcblk?p[0-9]* /dev/loop?p[0-9]*; do
+    [ -b "$d" ] || continue
+    if luks_magic "$d"; then echo "$d"; return 0; fi
+  done
+  return 1
+}
+
+status() {
+  dev=$(find_luks)
+  echo "NexHigh persistence"
+  echo "  luks device : ${dev:-not found}"
+  if [ -e "$MAP" ]; then echo "  unlocked    : $MAP"; else echo "  unlocked    : no"; fi
+  if mounted; then
+    echo "  mounted     : $MNT ($(df -h "$MNT" 2>/dev/null | awk 'NR==2 { print $4 " free" }'))"
+  else
+    echo "  mounted     : no"
+  fi
+  if have cryptsetup; then c="present"; else c="MISSING"; fi
+  if have lbu; then l="present"; else l="MISSING"; fi
+  echo "  tools       : cryptsetup $c, lbu $l"
+  mounted && return 0
+  return 1
+}
+
+need() {
+  have "$1" || { echo "$1 is not installed - apk add $2"; return 1; }
+}
+
+unlock() {
+  dev=$(find_luks) || { echo "no LUKS partition found"; return 1; }
+  need cryptsetup cryptsetup || return 1
+  if [ ! -e "$MAP" ]; then
+    cryptsetup luksOpen "$dev" "$MAPNAME" || return 1
+  fi
+  mkdir -p "$MNT"
+  mounted || mount "$MAP" "$MNT" || return 1
+  echo "persistence mounted at $MNT"
+}
+
+lock() {
+  mounted && save
+  mounted && umount "$MNT"
+  [ -e "$MAP" ] && cryptsetup luksClose "$MAPNAME"
+  echo "persistence locked"
+}
+
+setup() {
+  dev=$1
+  [ -n "$dev" ] || { echo "usage: nexhigh-persist setup /dev/sdX"; return 2; }
+  [ -b "$dev" ] || { echo "$dev is not a block device"; return 2; }
+  need cryptsetup cryptsetup || return 1
+  need mkfs.ext4 e2fsprogs || return 1
+  echo "This ERASES $dev and creates an encrypted persistence volume."
+  printf "Type ERASE to continue: "
+  read answer
+  [ "$answer" = ERASE ] || { echo "aborted"; return 1; }
+  cryptsetup luksFormat "$dev" || return 1
+  cryptsetup luksOpen "$dev" "$MAPNAME" || return 1
+  mkfs.ext4 -L NEXHIGH_PERSIST "$MAP" || return 1
+  mkdir -p "$MNT"
+  mount "$MAP" "$MNT" || return 1
+  echo "done - volume mounted at $MNT"
+}
+
+save() {
+  mounted || { echo "not mounted - run 'nexhigh-persist unlock' first"; return 1; }
+  need lbu alpine-conf || return 1
+  lbu commit -d "$MNT"
+}
+
+restore() {
+  mounted || { echo "not mounted - run 'nexhigh-persist unlock' first"; return 1; }
+  need lbu alpine-conf || return 1
+  lbu restore -d "$MNT"
+}
+
+case "${1:-status}" in
+  status)  status ;;
+  check)   mounted ;;
+  unlock)  unlock ;;
+  lock)    lock ;;
+  setup)   setup "$2" ;;
+  save)    save ;;
+  restore) restore ;;
+  *) echo "usage: nexhigh-persist status|check|unlock|lock|setup <device>|save|restore" ; exit 2 ;;
+esac

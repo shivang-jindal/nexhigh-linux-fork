@@ -1,0 +1,8 @@
+# /root/.profile — for root sessions on tty2 (standard getty login)
+
+. /etc/nexhigh/nexenv
+
+echo "NexHigh Linux overlay active on tty2."
+echo "tty1 holds the hybrid boot shell (nexhigh-text auto)."
+echo "Helpers available: net install kiosk status hwreport recover persist nexhelp"
+echo ""

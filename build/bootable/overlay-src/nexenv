@@ -1,0 +1,82 @@
+# /etc/nexhigh/nexenv — NexHigh helpers, sourced by /sbin/nexhigh-text AND
+# by every interactive ash (via $ENV) and by /root/.profile on tty2.
+
+net() {
+  echo "[*] raising eth0 (DHCP via udhcpc) ..."
+  ip link set lo up 2>/dev/null
+  ip link set eth0 up 2>/dev/null
+  udhcpc -i eth0 -q -n 2>&1 | tail -n 1
+  IP="$(ip -4 addr show eth0 2>/dev/null | grep -o 'inet [0-9.]*' | head -n 1)"
+  [ -n "$IP" ] && echo "[+] network up: eth0 $IP" || echo "[!] eth0 has no address"
+}
+
+install() {
+  echo "[*] syncing apk index (main + community) ..."
+  apk update || { echo "[!] apk update failed — is the network up?"; return 1; }
+  echo "[*] installing xinit..."
+  apk add --no-cache xinit || return 1
+  echo "[*] installing the X stack via setup-xorg-base (eudev, xorg-server, input) ..."
+  setup-xorg-base || { echo "[!] setup-xorg-base failed"; return 1; }
+  echo "[*] installing firefox-esr (~350 MB of dependencies, be patient) ..."
+  apk add --no-cache firefox-esr || { echo "[!] firefox-esr install failed"; return 1; }
+  echo "[+] install complete — run 'kiosk' to launch the NexHigh desktop"
+}
+
+kiosk() {
+  { [ -x /usr/bin/firefox-esr ] || [ -x /usr/bin/chromium ] || [ -x /usr/bin/chromium-browser ]; } || { echo "[!] no kiosk browser - run 'net' + 'install' explicitly, or install matching browser"; return 1; }
+  { [ -x /usr/bin/Xorg ] || [ -x /usr/bin/X ]; } || { echo "[!] X server missing - run 'net' + 'install' explicitly"; return 1; }
+  echo "[*] serving /opt/nexhigh on http://127.0.0.1:8088 ..."
+  busybox httpd -p 8088 -h /opt/nexhigh 2>/dev/null
+  echo "[*] starting X (xinit) and launching the kiosk browser ..."
+  xinit /etc/nexhigh/xsession -- :0
+  echo "[*] X exited — you are back in the text shell"
+}
+
+status() {
+  IP="$(ip -4 addr show eth0 2>/dev/null | grep -o 'inet [0-9.]*' | head -n 1)"
+  echo "  eth0    : ${IP:-down}"
+  if [ -x /usr/bin/firefox-esr ]; then
+    echo "  browser : Firefox installed"
+  elif [ -x /usr/bin/chromium ] || [ -x /usr/bin/chromium-browser ]; then
+    echo "  browser : Chromium installed"
+  else
+    echo "  browser : not installed yet"
+  fi
+  ps w 2>/dev/null | grep -q '[h]ttpd' \
+    && echo "  httpd   : serving /opt/nexhigh on :8088" \
+    || echo "  httpd   : not running"
+}
+
+hwreport() {
+  /sbin/nexhigh-hwreport
+}
+
+recover() {
+  /sbin/nexhigh-recovery
+}
+
+persist() {
+  /sbin/nexhigh-persist "$@"
+}
+
+welcome() {
+  # shown once per boot on the live system (marker lives in /etc/nexhigh)
+  [ -f /etc/nexhigh/first-run ] || return 0
+  echo "  ── welcome ──────────────────────────────────────────────"
+  sed 's/^/  /' /etc/nexhigh/first-run 2>/dev/null
+  echo "  ─────────────────────────────────────────────────────────"
+  echo ""
+  rm -f /etc/nexhigh/first-run
+}
+
+nexhelp() {
+  echo "  net       raise eth0 + DHCP"
+  echo "  install   apk epoch + X stack + firefox-esr (first boot, needs net)"
+  echo "  kiosk     serve the arsenal and launch the graphical desktop"
+  echo "  status    quick state check"
+  echo "  hwreport  hardware capability report → /var/log/nexhigh-hwreport.txt"
+  echo "  recover   recovery menu (fsck, logs, persistence, shell)"
+  echo "  persist   encrypted persistence: status|unlock|setup <dev>|save"
+  echo "  sh        drop to a plain root busybox shell"
+  echo "  help      this list"
+}

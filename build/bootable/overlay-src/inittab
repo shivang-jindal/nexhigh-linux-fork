@@ -1,0 +1,20 @@
+# /etc/inittab — NexHigh Linux hybrid boot (Path C)
+#
+# tty1: respawn the NexHigh hybrid boot shell (text first, kiosk browser next).
+# tty2: standard login console for supervision / debugging.
+# tty3+: unused.
+
+::sysinit:/sbin/openrc sysinit
+::sysinit:/sbin/openrc boot
+::wait:/sbin/openrc default
+
+tty1::respawn:/sbin/nexhigh-text auto
+tty2::respawn:/sbin/getty 38400 tty2
+
+::shutdown:/sbin/openrc shutdown
+::ctrlaltdel:/sbin/reboot
+
+# Serial console for headless machines and VMs: nexhigh-serial only starts a
+# shell when /dev/ttyS0 actually exists, otherwise it sleeps instead of
+# respawning in a loop. QEMU: add -nographic (and console=ttyS0 to the kernel).
+ttyS0::respawn:/sbin/nexhigh-serial

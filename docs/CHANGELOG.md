@@ -4,6 +4,34 @@
 
 ### Added
 
+- VM / headless boot: the kernel command line now carries
+  `console=tty0 console=ttyS0,115200`, a guarded serial console
+  (`/sbin/nexhigh-serial`) runs the NexHigh text shell on ttyS0 when a UART
+  exists, and the boot menu (isolinux + grub) has a **recovery shell** entry
+  (`single`).
+- New live helpers: `hwreport` (hardware capability report at boot →
+  `/var/log/nexhigh-hwreport.txt`), `recover` (recovery menu: status, fsck,
+  logs, persistence, shell), `persist` (LUKS-encrypted persistence for Alpine
+  `lbu`), a first-run welcome, and a timestamped `/var/log/nexhigh-boot.log`.
+- `docs/VM-GUIDE.md` (build + QEMU/VirtualBox/Hyper-V) and `docs/VM-GUIDE.md` (the exact QEMU commands to reproduce the boot).
+
+### Fixed
+
+- Live boot with the apkovl overlay skipped Alpine's default boot services
+  because the overlay lacked `/etc/.default_boot_services`: the modloop was
+  never mounted, `/lib/modules` did not exist, no NIC driver loaded and the
+  network never came up in a VM. The overlay now ships the marker; observed in a QEMU boot during the build session (reproduce with docs/VM-GUIDE.md).
+
+### Changed
+
+- `build/bootable/` sources (overlay-src, build-overlay.js, README-BOOT.md)
+  are tracked in git now; only ISOs, apkovl archives and the staged ISO tree
+  stay ignored.
+- `scripts/release.js` metadata names the real source repository instead of
+  claiming "no git repo".
+
+### Added
+
 - Shell accessibility: the start menu and desktop icons are real buttons with ARIA state, the start
   menu supports Arrow/Home/End navigation and Escape returns focus to the launcher, context menus
   are `role=menu` with roving focus, the dock is a labelled navigation landmark, windows are

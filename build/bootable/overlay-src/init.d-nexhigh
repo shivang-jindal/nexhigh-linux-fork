@@ -1,0 +1,24 @@
+#!/sbin/openrc-run
+# /etc/init.d/nexhigh — serves /opt/nexhigh (the NexHigh arsenal) on :8088
+# so the kiosk browser (and any other machine on the LAN) can reach it.
+
+description="NexHigh Linux arsenal web server"
+
+command="/bin/busybox"
+command_args="httpd -f -p 8088 -h /opt/nexhigh"
+command_background="yes"
+pidfile="/run/nexhigh-httpd.pid"
+
+depend() {
+  need localmount
+  after bootmisc
+}
+
+start_pre() {
+  [ -d /opt/nexhigh ] || { eerror "/opt/nexhigh missing — apkovl overlay failed?"; return 1; }
+  mkdir -p /var/log
+  einfo "hardware capability report:"
+  /sbin/nexhigh-hwreport 2>&1 || ewarn "hwreport failed (non-fatal)"
+  echo "[$(date -u +%FT%TZ)] nexhigh service starting" >> /var/log/nexhigh-boot.log
+  einfo "serving /opt/nexhigh on http://*:8088"
+}

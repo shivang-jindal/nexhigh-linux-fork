@@ -1,0 +1,45 @@
+#!/bin/sh
+# /sbin/nexhigh-recovery - recovery menu for a machine that will not boot right.
+#
+# Also reachable as the `recover` helper from any shell. Everything here is
+# read-only except the explicit reboot/poweroff choices; the shell option is
+# the escape hatch when you want to change something yourself.
+
+while true; do
+  echo ""
+  echo "NexHigh recovery menu"
+  echo "  1) system status   (mounts, memory, network, disks)"
+  echo "  2) filesystem check (read-only fsck of mounted ext2/3/4)"
+  echo "  3) logs            (hardware report + last kernel messages)"
+  echo "  4) persistence     (unlock the encrypted volume)"
+  echo "  5) shell           (plain root shell)"
+  echo "  6) reboot"
+  echo "  7) power off"
+  printf "choice: "
+  read -r choice || exit 0
+  case "$choice" in
+    1)
+      echo "--- mounts ---"; mount | head -n 20
+      echo "--- memory ---"; free -m 2>/dev/null
+      echo "--- network ---"; ip -4 addr 2>/dev/null | grep inet
+      echo "--- disks ---"; lsblk 2>/dev/null || cat /proc/partitions
+      ;;
+    2)
+      for d in $(awk '$3 ~ /^ext[234]$/ { print $1 }' /proc/mounts); do
+        echo "--- fsck -n $d ---"
+        fsck -n "$d" 2>&1 | tail -n 15
+      done
+      ;;
+    3)
+      echo "--- hardware report ---"
+      cat /var/log/nexhigh-hwreport.txt 2>/dev/null || echo "(no report - run nexhigh-hwreport)"
+      echo "--- kernel log (tail) ---"
+      dmesg 2>/dev/null | tail -n 30
+      ;;
+    4) /sbin/nexhigh-persist unlock ;;
+    5) echo "leaving the menu - type 'exit' to return"; /bin/sh -i ;;
+    6) reboot ;;
+    7) poweroff ;;
+    *) ;;
+  esac
+done

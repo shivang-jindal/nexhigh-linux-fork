@@ -1,0 +1,20 @@
+#!/bin/sh
+# /etc/nexhigh/xsession — the graphical phase of the NexHigh hybrid boot.
+# xinit runs this after the text phase installs the stack (see /sbin/nexhigh-text).
+# Chromium is the fallback if firefox-esr somehow isn't around.
+
+export HOME=/root
+export USER=root
+
+cd /opt/nexhigh 2>/dev/null
+
+if [ -x /usr/bin/firefox-esr ]; then
+  exec firefox-esr --no-remote --kiosk http://127.0.0.1:8088/index.html 2>/root/firefox.err
+fi
+if [ -x /usr/bin/chromium ] || [ -x /usr/bin/chromium-browser ]; then
+  exec chromium --no-remote --kiosk --app=http://127.0.0.1:8088/index.html 2>/root/chromium.err
+fi
+
+echo "NexHigh: no browser found — startx failed. Check /sbin/nexhigh-text install"
+sleep 5
+exit 1
