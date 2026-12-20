@@ -3,11 +3,12 @@
 Honest limits; nothing here is presented as native capability.
 
 ## Verified in this environment
-- Phase 1 matrix: 0 broken assets, 0 JS parse failures; 150 shim apps; Kali 567 total.
-- Phase 2: 3 editions, shared core, separate configs, duplicates removed; 0 console errors.
+- Phase 1 matrix: 0 broken assets, 0 JS parse failures; 164 shim apps after edition filtering (173 registered at login), 680 shell commands, Kali 587 tool names.
+- Phase 2: 3 editions + teacher recipe, shared core, separate configs, duplicates removed; 0 console errors.
 - Phase 3: Educational Lab; synthetic data; local progress; teacher configs.
 - Phase 4 verifiable subset: 32/32; browser VFS persistence + tree integrity; snapshots.
 - Phase 5: signed manifest + SHA256 + reproducibility check (see RELEASE-VERIFICATION.md).
+- 2026-12: `nxh-cli check` runs 29 node:test assertions with 0 failures; `scripts/browser-check.js` passes 25/25 shell + accessibility checks in headless Chrome.
 
 ## Limitations (not bugs; honest boundaries)
 - **No actual boot verification** in this authoring environment (no QEMU, no physical USB). Structural ISO checks only.
@@ -25,4 +26,4 @@ Honest limits; nothing here is presented as native capability.
 ## Known technical notes
 - PowerShell quoting in this Windows authoring env; build uses Node temp scripts.
 - The original NexHigh project is untouched; this fork is separate.
-- No git repo in the fork; nothing committed/pushed.
+- Git repository: `https://github.com/shivang-jindal/nexhigh-linux-fork`, branch `main`. The fork is committed and pushed there; the original project remains untouched.

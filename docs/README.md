@@ -33,7 +33,7 @@ network/GPU/hardware tools stay honestly-labeled simulations. Nothing is hidden 
 
 ---
 
-## 🧰 The Arsenal (21 apps)
+## 🧰 The Arsenal (164 apps after edition filtering; 173 registered at login)
 
 ### Recon
 | Tool | What it does | Real? |
@@ -52,8 +52,13 @@ network/GPU/hardware tools stay honestly-labeled simulations. Nothing is hidden 
 | **StegoStudio** 🖼️ | **Real LSB image steganography** — embeds an encrypted payload bit-by-bit into pixel R/G/B channels of a PNG you can re-open and extract | ✅ canvas bit-level |
 | **CipherLab** 🧮 | Caesar, ROT13, Vigenère, Atbash, XOR, Base64, Morse + **χ² frequency attack auto-cracker** ranked across all 26 shifts | ✅ |
 
-### Exploits (honesty-first: labs, not attack buttons)
-| Tool | What it does |
+### Exploits (retired in this fork)
+
+These modules still exist in the source tree but are **removed at startup** by `app/js/edition.js`
+(`OFFENSIVE_REMOVED`); the teaching simulators were consolidated into the **Simulation Lab** app.
+`app/js/apps/attack.js` and `app/js/apps/xploit.js` are intentionally not loaded.
+
+| Tool | What it did |
 |---|---|
 | **PayloadForge** ⚗️ | Payload DB: XSS (incl. WAF-bypass variants), SQLi per-DB, command injection, path traversal, SSTI, XXE, NoSQL, JWT attacks — with encoding layers |
 | **WordlistSmith** 📜 | Crunch-style generator (charset/length/leet/years/suffix), combinator mode, entropy stats, instant .txt export |
@@ -92,7 +97,7 @@ network/GPU/hardware tools stay honestly-labeled simulations. Nothing is hidden 
 
 1. **Zero-boot portability** — full workstation in a folder, boots in 2 seconds anywhere.
 2. **Unified artifact store** — every scan, crack and capture flows into ReportForge automatically.
-3. **Gamified learning** — 19 achievements (“Hash Killer”, “Traffic Weaver”, “Intelligence Tick”…) track your actual tool usage.
+3. **Gamified learning** - 38 achievements ("Hash Killer", "Traffic Weaver", "Intelligence Tick"…) track your actual tool usage.
 4. **Honesty labels** — real vs simulated capabilities are labeled inside the UI, in About, and here.
 5. **Cross-tool chaining** — every tool that produces a next-step has one-click jumps (nxmap → WebRecon → PayloadForge → Report).
 6. **Multi-tab terminal** with pipes, redirection, tab-completion, history — and a bash-style **Ctrl+R reverse-i-search** that greps real history, cycles matches, executes the accepted match (things stock Kali terminals don't do together out of the box).
@@ -106,14 +111,15 @@ js/common.js        hashing, AES, encoders, net fetch, achievements
 js/wm.js            window manager (drag/resize/minimize/maximize)
 js/terminal.js      nxsh multi-tab shell
 js/cmds.js          200+ shell commands & aliases (Kali-parity pack: real/probe/GUI/apt tiers)
-js/kali-pack.js     FULL Kali command-space pack → 570 registered commands (awk/sed engines, coreutils II, Kali registry, `kali` meta-command)
+js/kali-pack.js    FULL Kali command-space pack → 587 registered tool names (awk/sed engines, coreutils II, Kali registry, `kali` meta-command)
 js/apps/bootlab.js  v86 Boot Lab (real Halcyon/KolibriOS/FreeDOS boots + honest bootloader sims)
-js/apps/*.js        recon | crypto | attack | forensics | xploit | osint | system
+js/apps/*.js        recon | crypto | forensics | osint | system … (78 app modules; attack.js/xploit.js are retired)
 js/boot.js          boot sequence + login manager
 js/desktop.js       icons, dock, start menu, context menus, hotkeys
 js/init.js          bootstrap
+js/arsenal-loader.js ordered, non-blocking loader for app modules
 kernel/             REAL x86 kernel: boot.asm + built images + in-browser v86 emulator
-bootable/           Alpine live-ISO: overlay builder + nexhigh.apkovl.tar.gz + boot README
+build/bootable/     Alpine live-ISO: overlay builder + nexhigh.apkovl.tar.gz + boot README
 ```
 
 ## 💿 Bootable — three real paths
@@ -199,7 +205,9 @@ Stress, VoIP, RE, Shells…).
 - **smarter not-found**: `airodumppp` → "closest command: airodump-ng"; every registered Kali
   tool answers by name.
 
-   • **484/484** official Kali tool names registered in NX.kaliTools/NX.cmds\n\n## 🔬 Real forensics & cracking engines (`js/crackpack.js`, `js/apps/disklab.js`)
+   • **587** Kali tool names registered in NX.kaliTools (680 shell commands at runtime).
+
+## 🔬 Real forensics & cracking engines (`js/crackpack.js`, `js/apps/disklab.js`)
 
 Everything on the "can't do in a browser" list was re-audited and everything *buildable* was built:
 

@@ -1,6 +1,6 @@
 /* ============================================================
  * NexHigh Hubs — grouped navigation
- * Consolidates 70+ apps into 5 clearly-named suites so the dock
+ * Consolidates the individual apps into 8 clearly-named suites so the dock
  * stays clean. Each hub lazily mounts its member apps into tabs.
  * Nothing is removed — every tool stays reachable inside its hub
  * and via the start menu / `tool` command.

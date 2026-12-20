@@ -4,10 +4,38 @@
 
 ### Added
 
-- Keyboard window controls in the shell: `Alt+W` closes, `Alt+M` minimizes and `Alt+Enter` maximizes/restores the focused window (`WM.focused()` picks the focused or topmost visible window; closing one hands focus to the next). Documented in `docs/DESKS.md` and `docs/README.md`.
+- Shell accessibility: the start menu and desktop icons are real buttons with ARIA state, the start
+  menu supports Arrow/Home/End navigation and Escape returns focus to the launcher, context menus
+  are `role=menu` with roving focus, the dock is a labelled navigation landmark, windows are
+  labelled dialogs with focus moved in on open and handed back on close/minimize, quick settings
+  and the consent/UAC dialogs are keyboard-operable dialogs with focus traps, and Settings is a
+  proper tab list (including the extension panes). See `docs/NAVIGATION.md`.
+- Settings → **AI & Ollama** pane using the same verified local Ollama API as Live Assistant
+  (connect, refresh models, explicit pull, disconnect, clear chat memory; no request until a
+  button is pressed).
+- `tests/` node:test suites (29 assertions): shell crypto/encoders, Debian writer tar/ar/gzip,
+  app registry and the four-edition matrix. `node scripts/nxh-cli.js check` runs them.
+- `scripts/browser-check.js` headless shell + accessibility smoke check (skips honestly when no
+  browser is installed).
+- `scripts/release-manifest.js`: deterministic unsigned `manifest.json` + `SHA256SUMS` for built
+  artifacts; npm scripts `deb`, `manifest` and `test`.
+- `docs/BOOT-PERFORMANCE.md` with the recorded before/after timings.
+
+### Changed
+
+- Boot: 95 app modules now load through `js/arsenal-loader.js` with ordered, parallel downloads
+  instead of 95 parser-blocking script tags. Login waits for `NX.arsenalReady`, so app
+  registration is unchanged. Measured: blocking scripts 160 → 66, `boot.js` ~260 ms earlier,
+  login screen ~340 ms earlier.
 
 ### Fixed
 
+- `nxh-cli audit` reported 0 duplicate app registrations because its 600-character match window
+  swallowed neighbouring entries; it now scans line by line and reports the real duplicates
+  (`files`, `settings`, `settings2`).
+- The context menu appended a second element with `id="ctxMenu"` (duplicate id, broken lookups);
+  it now reuses the markup container.
+- Keyboard window controls in the shell: `Alt+W` closes, `Alt+M` minimizes and `Alt+Enter` maximizes/restores the focused window (`WM.focused()` picks the focused or topmost visible window; closing one hands focus to the next). Documented in `docs/DESKS.md` and `docs/README.md`.
 - The local static servers (`node scripts/nxh-cli.js serve` and `scripts/dev-server.js`) allowed path traversal: a request like `/../package.json` (or its `%2e%2e` form) escaped `app/` and served arbitrary files. Requests are now resolved and confined to the served root with a proper separator/case-aware check, malformed percent-encoding returns 400 instead of crashing the handler.
 - Minimizing a window and restoring it within the 150 ms animation left it hidden: the delayed "hide" now checks the window is still minimized.
 

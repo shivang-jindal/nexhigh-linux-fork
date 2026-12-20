@@ -1,5 +1,21 @@
 # NexHigh Fork on Debian
 
+## Build the package (pure Node, no dpkg needed)
+
+The recipe is `scripts/make-deb.js` and it expects an Electron `linux-unpacked` tree at
+`packaging/nexhigh-launcher/release/packages/linux-unpacked`:
+
+```sh
+npm run deb                    # writes nexhigh-fork_1.3.0_amd64.deb + the alias
+node scripts/make-deb.js --source <linux-unpacked> --output-dir <dir>
+node scripts/make-deb.js --verify nexhigh-fork_1.3.0_amd64.deb
+npm run manifest -- --dir <artifact-dir>   # unsigned manifest.json + SHA256SUMS
+```
+
+The manifest is checksums only: this repository has no signing key, so nothing is signed.
+The pure-Node writer verifies its own output (`ar`, `control.tar.gz`, `data.tar.gz`, control
+fields, sandbox mode, launcher, desktop entry) but that is not a claim that `dpkg` installed it.
+
 ## Supported target
 
 - **Debian 12+ (bookworm or newer)** recommended; other releases need matching Electron runtime libraries + Chromium sandbox policy.

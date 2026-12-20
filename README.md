@@ -1,6 +1,6 @@
 # NexHigh Linux Fork — NexHigh Linux 2.0 (Phases 1–5)
 
-Separate fork. The original `E:\Downloads\NexHigh-Linux` is untouched. No git repo; nothing committed/pushed.
+Separate fork of the original NexHigh Linux project. Git repository: `https://github.com/shivang-jindal/nexhigh-linux-fork` (branch `main`).
 Honesty-first, offline-first, x86-64 Alpine Linux 3.22.7. No fabricated native capability; no simulations labeled real.
 
 ## Three editions (reproducible, signed, SHA256)
@@ -31,6 +31,15 @@ node build/tools/iso-recipe.js student|developer|education
 node scripts/release.js            # build 3 editions + signed manifest + SHA256
 node scripts/verify-release.js     # independent check (no network)
 node scripts/check-reproducibility.js student
+```
+
+## Development checks
+
+```
+node scripts/nxh-cli.js check      # JS/CSS/reference checks + node:test suites
+node scripts/nxh-cli.js audit      # app registry / duplicate registration audit
+node scripts/browser-check.js     # headless shell + accessibility check (skips without a browser)
+node scripts/nxh-cli.js serve      # local UI on http://127.0.0.1:8088
 ```
 
 ## Honest limits

@@ -25,6 +25,9 @@
    - **Clear chat memory**
    - **Disconnect Ollama** + separate WebLLM controls.
 
+   The same controls are available in **Settings → AI & Ollama** (server URL, model,
+   connect, refresh, pull, disconnect, clear memory) and open Live Assistant for the chat UI.
+
 ## API used
 
 - `GET /api/version`

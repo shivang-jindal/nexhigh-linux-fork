@@ -1,8 +1,8 @@
 # NexHigh Linux 2.0 "Obsidian Serpent" — Project Brief
 
 **A Kali-style penetration-testing workstation that runs in a browser, and a real bootable Linux USB.**
-**Location:** `E:\Downloads\NexHigh-Linux` · **Platform:** Windows x86-64 host; browser + x86-64 live ISO
-**Status:** Complete and verified (Nov 2026)
+**Location:** `E:\Downloads\Nex - AI  - Tech\nexhigh linux\NexHigh-Linux-Fork` · remote `https://github.com/shivang-jindal/nexhigh-linux-fork` (branch `main`) · **Platform:** Windows x86-64 host; browser + x86-64 live ISO
+**Status:** Complete and verified (Nov 2026; shell/accessibility and test updates Dec 2026)
 
 ---
 
@@ -11,7 +11,8 @@
 NexHigh is two things in one project:
 
 1. **A browser-based workstation** — open `app/index.html` (or a local server) and you get a full
-   desktop environment: window manager, multi-tab shell, 48 apps, 633 commands, theming,
+   desktop environment: window manager, multi-tab shell, 164 apps after edition filtering
+   (173 registered at login), ~680 shell commands, theming,
    multi-user accounts, and a large arsenal of real security/forensics tools. No install, no
    build, no dependencies for the core.
 2. **A real live Linux USB** — the ISO you flash with BalenaEtcher contains a genuine Linux kernel
@@ -35,7 +36,7 @@ NexHigh-Linux/
 │   ├── js/                    core: fs.js, users.js, common.js, wm.js, terminal.js,
 │   │                          cmds.js, privilege.js, hostbridge.js, investigation.js,
 │   │                          threatdefense.js, filevault.js, boot.js, desktop.js, ...
-│   │   └── apps/              31 app modules (see §4)
+│   │   └── apps/              78 app modules (see §4)
 │   ├── kernel/                v86 emulator, real x86 kernel images, BIOS, NASM toolchain
 │   └── fixtures/              sample.pcap, fat16.img
 ├── build/
@@ -44,7 +45,7 @@ NexHigh-Linux/
 │   └── recipes/               quiet.json, redteam.json
 ├── browser/nexus/             bundled real Nexus Chromium browser (285 MB, Windows x86-64)
 ├── scripts/                   launchers: dev-server.js, nx-bridge.js, nx-browser.js, .ps1/.cmd
-├── docs/                      12 documentation files (this brief included)
+├── docs/                      82 documentation files (this brief included)
 ├── START-HERE.cmd             one-click launch all services
 └── STOP-ALL.cmd               stop all services
 ```
@@ -116,7 +117,7 @@ Toolkit, Subnet Calculator, Regex Lab, Incident Report, terminal.
 |---|---|
 | `bootable/nexhigh-quiet-3.22.7-x86_64.iso` | 66 MB · MD5 `5c5a40ee2f6ea8d98b9dffe6e2ccd918` |
 | `bootable/nexhigh-redteam-3.22.7-x86_64.iso` | 66 MB · MD5 `7c3939a95401247c34fe3a39dfc1b7c7` |
-| Browser OS | 48 apps, 633 commands, 31 app modules, offline-capable |
+| Browser OS | 164 apps after edition filtering (~680 commands), 78 app modules, offline-capable |
 | Host Bridge | ~130 real binaries whitelisted; Node + busybox CGI variants |
 | Bundled Nexus | `browser/nexus/` (285 MB) + patched copy `E:\Downloads\nexus-browser-embed` |
 | Documentation | 12 files in `docs/`, also in the ISO at `/opt/nexhigh/` |
@@ -125,9 +126,12 @@ Toolkit, Subnet Calculator, Regex Lab, Incident Report, terminal.
 
 ## 8. Verification performed
 
-- 9 test suites all pass (sysinfo 39/39, protopack 25/25, copilot 23/23, meta 18/18, awk,
+- Historical (Nov 2026): 9 test suites all pass (sysinfo 39/39, protopack 25/25, copilot 23/23, meta 18/18, awk,
   crackpack, disklab, kali-pack, pcap).
-- Full audits: all 55 JS parse, all index references resolve, no mojibake, zero console errors.
+- Current (Dec 2026): `node scripts/nxh-cli.js check` → 193 JS files parse, 186 index references resolve,
+  29 node:test assertions pass, 0 failures. `node scripts/browser-check.js` → 25/25 shell and
+  accessibility checks in headless Chrome (start menu, context menu, window focus, quick settings,
+  consent dialog, settings tabs).
 - Live browser tests of crypto (encrypt/decrypt/tamper), ledger (hash-chain tamper detection),
   graph (union-find/link analysis), embedded browser (real Wikipedia render), multi-user, boot.
 - Both ISOs re-baked with MD5 verification of the in-ISO overlay.
