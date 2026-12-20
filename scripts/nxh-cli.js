@@ -41,6 +41,21 @@ function check() {
       console.error('MISSING REFERENCE', ref); failures++;
     }
   }
+  // node:test suites (per-app registry, edition matrix, packaging helpers…)
+  const testsDir = path.join(ROOT, 'tests');
+  if (fs.existsSync(testsDir)) {
+    const r = require('child_process').spawnSync(process.execPath, ['--test', 'tests/*.test.js'], { encoding: 'utf8', cwd: ROOT });
+    const out = (r.stdout || '') + (r.stderr || '');
+    if (r.status !== 0) {
+      console.error('TEST FAILURES');
+      console.error(out.trim());
+      failures++;
+    } else {
+      const pass = (out.match(/ℹ pass (\d+)/) || out.match(/# pass (\d+)/) || [])[1];
+      const fail = (out.match(/ℹ fail (\d+)/) || out.match(/# fail (\d+)/) || [])[1];
+      console.log('tests: ' + (pass !== undefined ? pass + ' passed, ' + (fail || 0) + ' failed' : 'node --test passed'));
+    }
+  }
   console.log(`check: ${files.length} JS files, ${refs.length} references, ${failures} failure(s)`);
   return failures ? 1 : 0;
 }
@@ -109,10 +124,15 @@ function ai() {
   require(path.join(ROOT, 'scripts', 'nx-ai-assistant.js'));
 }
 
+function test() {
+  const r = require('child_process').spawnSync(process.execPath, ['--test', 'tests/*.test.js'], { stdio: 'inherit', cwd: ROOT });
+  return r.status || 0;
+}
+
 const cmd = process.argv[2] || 'check';
-const cmds = { check, audit, serve, ai };
+const cmds = { check, audit, serve, ai, test };
 if (!cmds[cmd]) {
-  console.log('Usage: nxh-cli.js <check|audit|serve|ai>');
+  console.log('Usage: nxh-cli.js <check|audit|serve|ai|test>');
   process.exit(1);
 }
 process.exitCode = cmds[cmd]() || 0;
