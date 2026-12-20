@@ -6,7 +6,10 @@
   "scripts": {
     "start": "node scripts/nxh-cli.js serve",
     "check": "node scripts/nxh-cli.js check",
+    "test": "node --test tests/*.test.js",
     "audit": "node scripts/nxh-cli.js audit",
+    "deb": "node scripts/make-deb.js",
+    "manifest": "node scripts/release-manifest.js",
     "ai": "node scripts/nx-ai-assistant.js"
   },
   "dependencies": {
