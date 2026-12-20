@@ -31,24 +31,50 @@
 
   function mountHub(id, body){
     const hub=HUBS[id];
-    const search=el('input',{type:'text',placeholder:'filter tools in '+hub.name+'…'});
-    const tabsBox=el('div',{class:'tabs',style:'flex-wrap:wrap'});
+    const search=el('input',{type:'text',placeholder:'filter tools in '+hub.name+'…',
+      'aria-label':'Filter tools in '+hub.name});
+    const tabsBox=el('div',{class:'tabs', role:'tablist', 'aria-label':hub.name, style:'flex-wrap:wrap'});
     const panes=[]; const mounted={};
     const available=hub.members.filter(m=>NX.apps[m]);
+    const select=(entry)=>{
+      tabsBox.querySelectorAll('.tab').forEach(t=>{
+        const on=t===entry.tab;
+        t.classList.toggle('active',on);
+        t.setAttribute('aria-selected',String(on));
+        t.setAttribute('tabindex',on?'0':'-1');
+      });
+      panes.forEach(p=>{
+        const on=p===entry;
+        p.pane.style.display=on?'flex':'none';
+        p.pane.setAttribute('aria-hidden',String(!on));
+      });
+      if(!mounted[entry.mem]){
+        try{ NX.apps[entry.mem].mount(entry.pane); mounted[entry.mem]=true; }
+        catch(e){ entry.pane.appendChild(el('div',{class:'err'},'failed to load '+NX.apps[entry.mem].name+': '+e.message)); }
+      }
+    };
     available.forEach((mem,idx)=>{
       const app=NX.apps[mem];
-      const tab=el('button',{class:'tab'+(idx?'':' active'),'data-key':mem},NX.iconEl(mem,'sm'),app.name+(app.subtools?el('span',{class:'subcnt'},app.subtools.length+'▾'):null));
-      const pane=el('div',{class:'tabpane',style:idx?'display:none;flex:1;min-height:0;flex-direction:column':'display:flex;flex:1;min-height:0;flex-direction:column'});
-      tabsBox.appendChild(tab); panes.push({tab,pane,mem});
-      tab.addEventListener('click',()=>{
-        tabsBox.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-        panes.forEach(p=>p.pane.style.display='none');
-        tab.classList.add('active'); pane.style.display='flex';
-        if(!mounted[mem]){
-          try{ app.mount(pane); mounted[mem]=true; }
-          catch(e){ pane.appendChild(el('div',{class:'err'},'failed to load '+app.name+': '+e.message)); }
-        }
-      });
+      const tabId='hub-'+id+'-tab-'+mem, paneId='hub-'+id+'-pane-'+mem;
+      const tab=el('button',{class:'tab'+(idx?'':' active'),'data-key':mem,type:'button',
+        role:'tab',id:tabId,'aria-controls':paneId,'aria-selected':String(!idx),tabindex:idx?'-1':'0'},
+        NX.iconEl(mem,'sm'),app.name+(app.subtools?el('span',{class:'subcnt'},app.subtools.length+'▾'):null));
+      const pane=el('div',{class:'tabpane',id:paneId,role:'tabpanel','aria-labelledby':tabId,
+        'aria-hidden':String(!!idx),
+        style:idx?'display:none;flex:1;min-height:0;flex-direction:column':'display:flex;flex:1;min-height:0;flex-direction:column'});
+      const entry={tab,pane,mem};
+      tabsBox.appendChild(tab); panes.push(entry);
+      tab.addEventListener('click',()=>select(entry));
+    });
+    tabsBox.addEventListener('keydown',e=>{
+      const i=panes.indexOf(panes.find(p=>p.tab===document.activeElement));
+      if(i<0)return;
+      let next=null;
+      if(e.key==='ArrowRight')next=(i+1)%panes.length;
+      else if(e.key==='ArrowLeft')next=(i-1+panes.length)%panes.length;
+      else if(e.key==='Home')next=0;
+      else if(e.key==='End')next=panes.length-1;
+      if(next!==null){e.preventDefault();panes[next].tab.focus();select(panes[next]);}
     });
     search.addEventListener('input',()=>{
       const q=search.value.toLowerCase();

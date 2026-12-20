@@ -417,26 +417,51 @@ NX.now = () => new Date().toLocaleTimeString('en-GB',{hour12:false});
 
 /* ---------- app building helpers (used by /apps/*) ---------- */
 NX.buildPrompt = () => '#prompt';
+let nxTabGroup = 0;
 NX.tabsUI = (labels, hosts) => {
-  const box = el('div',{class:'tabs'});
+  const box = el('div',{class:'tabs', role:'tablist'});
   const panes = [];
+  const group = 'nx-tabs-' + (++nxTabGroup);
+  const tabs = [];
+  function activate(i){
+    tabs.forEach((t,j)=>{
+      t.classList.toggle('active', j===i);
+      t.setAttribute('aria-selected', String(j===i));
+      t.setAttribute('tabindex', j===i ? '0' : '-1');
+    });
+    panes.forEach((p,j)=>{
+      p.style.display = j===i ? 'flex' : 'none';
+      p.setAttribute('aria-hidden', String(j!==i));
+    });
+  }
   labels.forEach((l,i)=>{
-    const p = el('div',{class:'tabpane', style: i? 'display:none':'display:flex;flex-direction:column;gap:12px;height:100%'});
+    const tabId = group + '-tab-' + i, paneId = group + '-pane-' + i;
+    const p = el('div',{class:'tabpane', id:paneId, role:'tabpanel', 'aria-labelledby':tabId,
+      tabindex:'0', 'aria-hidden':String(!!i),
+      style: i? 'display:none':'display:flex;flex-direction:column;gap:12px;height:100%'});
     panes.push(p);
-    const t = el('button',{class:'tab'+(i?'':' active'), onclick:()=>{
-      box.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
-      panes.forEach(x=>x.style.display='none');
-      t.classList.add('active'); p.style.display='flex';
-      p.style.flexDirection='column';
-    }}, l);
+    const t = el('button',{class:'tab'+(i?'':' active'), type:'button', role:'tab',
+      id:tabId, 'aria-controls':paneId, 'aria-selected':String(!i), tabindex:i?'-1':'0',
+      onclick:()=>activate(i)}, l);
+    tabs.push(t);
     box.appendChild(t);
+  });
+  box.addEventListener('keydown', e=>{
+    const i = tabs.indexOf(document.activeElement);
+    if(i < 0) return;
+    let next = null;
+    if(e.key==='ArrowRight') next = (i+1) % tabs.length;
+    else if(e.key==='ArrowLeft') next = (i-1+tabs.length) % tabs.length;
+    else if(e.key==='Home') next = 0;
+    else if(e.key==='End') next = tabs.length-1;
+    if(next !== null){ e.preventDefault(); tabs[next].focus(); activate(next); }
   });
   return {box, panes};
 };
 NX.head = (title, ...right) => el('div',{class:'row'},
   el('h3',{html:title}), el('div',{class:'spacer'}), ...right);
 NX.outBox = () => {
-  const c = el('div',{class:'console'});
+  const c = el('div',{class:'console', role:'log', 'aria-live':'polite', 'aria-label':'Output'});
   return { c, print(html, cls){ c.appendChild(el('div',{class:cls, html})); } };
 };
 NX.btnCopy = (text, label='Copy') => el('button',{class:'btn sm', onclick:async()=>{
