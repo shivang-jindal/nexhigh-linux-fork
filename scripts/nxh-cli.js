@@ -49,15 +49,21 @@ function audit() {
   const files = [...jsFiles(path.join(APP, 'js'))];
   const apps = new Map(), cmds = new Map(), duplicates = [], missingMount = [];
   for (const f of files) {
+    const rel = path.relative(ROOT, f);
     const src = fs.readFileSync(f, 'utf8');
-    for (const m of src.matchAll(/NX\.apps\.([A-Za-z0-9_]+)\s*=\s*\{([\s\S]{0,600})/g)) {
+    // Scan line by line: a regex window over the whole file used to swallow
+    // the registrations that follow on adjacent lines, hiding real duplicates.
+    src.split('\n').forEach((ln, i, lines) => {
+      const m = ln.match(/NX\.apps\.([A-Za-z0-9_]+)\s*=/);
+      if (!m) return;
       const id = m[1];
-      const guarded = /if\s*\(\s*!\s*NX\.apps\./.test(src.slice(Math.max(0, m.index - 60), m.index));
-      if (guarded) continue;
-      if (apps.has(id)) duplicates.push({ id, first: apps.get(id), second: path.relative(ROOT, f) });
-      else apps.set(id, path.relative(ROOT, f));
-      if (!/\bmount\b/.test(m[2]) && !/Object\.assign/.test(m[2])) missingMount.push(id);
-    }
+      const guarded = /if\s*\(\s*!\s*NX\.apps\./.test(lines.slice(Math.max(0, i - 2), i + 1).join('\n'));
+      if (guarded) return;
+      if (apps.has(id)) duplicates.push({ id, first: apps.get(id), second: rel });
+      else apps.set(id, rel);
+      const window = lines.slice(i, i + 8).join('\n');
+      if (!/\bmount\b/.test(window) && !/Object\.assign/.test(window)) missingMount.push(id);
+    });
     for (const m of src.matchAll(/NX\.cmds\.([A-Za-z0-9_]+)\s*=/g)) {
       const id = m[1];
       cmds.set(id, (cmds.get(id) || 0) + 1);
