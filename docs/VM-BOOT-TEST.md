@@ -33,7 +33,7 @@ _No excerpt recorded - the run did not finish._
 
 ## What the booted VM was checked for
 
-<!-- CHECKS_TABLE -->
+_Pending: the checks listed below are planned, not measured results._
 
 ## UEFI boot (OVMF)
 
