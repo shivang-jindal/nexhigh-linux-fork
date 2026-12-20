@@ -3,8 +3,21 @@
  * ============================================================ */
 const WM = (() => {
   const layer = () => $('#windowLayer');
-  let z = 100, wins = [], cascade = 0;
+  let z = 100, wins = [], cascade = 0, winSeq = 0;
   const TOPBAR = 30;
+
+  const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  function focusables(root){
+    return [...root.querySelectorAll(FOCUSABLE)].filter(x => x.offsetParent !== null || x === document.activeElement);
+  }
+  /* Move focus into a window: an input is the most useful target, then the
+     first control, then the window itself (tabindex=-1) so it is never lost. */
+  function focusInto(o){
+    if(!o || o.el.classList.contains('hidden')) return;
+    const list = focusables(o.body);
+    const target = o.body.querySelector('input:not([type=hidden]):not([disabled]),textarea:not([disabled])') || list[0] || o.el;
+    try{ target.focus(); }catch(e){}
+  }
 
   function focus(win){
     z++;
@@ -52,22 +65,26 @@ const WM = (() => {
   function create({id, title, icon, width=680, height=460, mount, noDock}){
     if(id){
       const ex = wins.find(w => w.id === id);
-      if(ex){ ex.el.classList.remove('hidden'); ex.min = false; focus(ex); return ex; }
+      if(ex){ ex.el.classList.remove('hidden'); ex.min = false; focus(ex); focusInto(ex); return ex; }
     }
+    const opener = document.activeElement;
     const winId = id || 'win' + (++cascade);
-    const dEl = el('div',{class:'win','data-app':id||'',
+    const titleId = 'nx-win-title-' + (++winSeq);
+    const dEl = el('div',{class:'win','data-app':id||'', role:'dialog', 'aria-modal':'false',
+      'aria-labelledby':titleId, tabindex:'-1',
       style:`width:${Math.min(width, innerWidth-20)}px;height:${Math.min(height, innerHeight-100)}px;z-index:${++z}`});
     const wbtn = (label, glyph, fn, cls) => el('button',
       {class:'win-btn'+(cls?' '+cls:''), type:'button', title:label, 'aria-label':label, onclick:fn}, glyph);
+    const maxBtn = wbtn('Maximize','□', ()=>toggleMax(o));
     const titlebar = el('div',{class:'win-titlebar'},
       el('span',{class:'win-ic'}, NX.iconEl ? NX.iconEl(id||'info','sm') : icon),
-      el('span',{class:'win-title'},title),
+      el('span',{class:'win-title', id:titleId},title),
       el('div',{class:'win-btns'},
         wbtn('Snap left','L', ()=>NX.desks&&NX.desks.snap(o,'left')),
         wbtn('Snap right','R', ()=>NX.desks&&NX.desks.snap(o,'right')),
         wbtn('Split screen','S', ()=>NX.desks&&NX.desks.split()),
         wbtn('Minimize','–', ()=>minimize(o)),
-        wbtn('Maximize','□', ()=>toggleMax(o)),
+        maxBtn,
         wbtn('Close window','✕', ()=>close(o),'close')));
     const body = el('div',{class:'win-body'});
     const rzE = el('div',{class:'rz'}), rzS = el('div',{class:'rz s'}), rzSE = el('div',{class:'rz se'});
@@ -75,7 +92,8 @@ const WM = (() => {
     if(id)dEl.dataset.app=id;
     layer().appendChild(dEl);
 
-    const o = { id: winId, el: dEl, body, title, icon, min: false, desk:(NX.desks?NX.desks.current():1),
+    const o = { id: winId, el: dEl, body, title, icon, min: false, opener, maxBtn,
+      desk:(NX.desks?NX.desks.current():1),
       close(){ close(o); }, toggleMax(){ toggleMax(o); } };
     place(o, 40 + (cascade%7)*34 + 60, 38 + (cascade%5)*26);
 
@@ -110,15 +128,17 @@ const WM = (() => {
 
     // dock
     if(!noDock){
-      $('#dock').appendChild(el('button',{class:'dock-item', 'data-id':winId, 'data-tip':title,
+      $('#dock').appendChild(el('button',{type:'button', class:'dock-item', 'data-id':winId, 'data-tip':title,
+        'aria-label':title,
         onclick: ()=> o.min ? restore(o) : o.el.classList.contains('hidden') ? (o.el.classList.remove('hidden'),focus(o)) : minimize(o)},
-        (NX.iconEl ? NX.iconEl(id||'info','tile sm') : icon), el('span',{class:'dot'})));
+        (NX.iconEl ? NX.iconEl(id||'info','tile sm') : icon), el('span',{class:'dot','aria-hidden':'true'})));
     }
 
     wins.push(o);
     focus(o);
     NX.sfx?.open();
     if(mount) mount(body, o);
+    focusInto(o);
     return o;
   }
 
@@ -131,9 +151,13 @@ const WM = (() => {
       o.el.classList.remove('minimizing');
     }, 150);
     o.min = true;
+    if(o.el.contains(document.activeElement)){
+      const next = topmostVisible();
+      if(next) focusInto(next); else document.activeElement?.blur?.();
+    }
   }
   function restore(o){
-    o.el.classList.remove('hidden','minimizing'); o.min = false; focus(o);
+    o.el.classList.remove('hidden','minimizing'); o.min = false; focus(o); focusInto(o);
   }
   function toggleMax(o){
     if(o.maximized){
@@ -144,17 +168,30 @@ const WM = (() => {
       Object.assign(o.el.style, {left:'0px', top:'30px', width:'100%', height:'calc(100% - 30px)'});
       o.el.classList.add('maximized'); o.maximized = true;
     }
+    if(o.maxBtn){
+      o.maxBtn.textContent = o.maximized ? '❐' : '□';
+      o.maxBtn.setAttribute('aria-label', o.maximized ? 'Restore window' : 'Maximize');
+      o.maxBtn.setAttribute('title', o.maximized ? 'Restore window' : 'Maximize');
+      o.maxBtn.setAttribute('aria-pressed', String(!!o.maximized));
+    }
   }
   function close(o){
+    const hadFocus = o.el.contains(document.activeElement);
     if(o.onclose) try{ o.onclose(); }catch(e){}
     const b = o.body; try{ b.innerHTML=''; }catch(e){}
     o.el.remove();
     wins = wins.filter(w => w !== o);
     for(const d of [...$('#dock').children])
       if(d.dataset.id === o.id) d.remove();
-    // Hand focus to the topmost remaining window instead of leaving none.
-    const next = topmostVisible();
-    if(next) focus(next);
+    // Hand focus back instead of leaving it on a removed element.
+    if(hadFocus){
+      const next = topmostVisible();
+      if(o.opener && document.contains(o.opener)){ try{ o.opener.focus(); }catch(e){} }
+      else if(next) focusInto(next);
+      else document.activeElement?.blur?.();
+    }
+    const top = topmostVisible();
+    if(top) focus(top);
   }
   function topmostVisible(){
     return wins

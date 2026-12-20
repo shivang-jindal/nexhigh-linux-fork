@@ -43,9 +43,12 @@
 
   /* ---------------- Run dialog ---------------- */
   function runDialog(){
+    const prevFocus = document.activeElement;
     const ov=el('div',{class:'modal-ov'});
-    const inp=el('input',{type:'text',placeholder:'type an app name, command or .nxapp file…'});
-    const results=el('div',{class:'run-results'});
+    const inp=el('input',{type:'text',placeholder:'type an app name, command or .nxapp file…',
+      'aria-label':'Run a command or application', role:'combobox', 'aria-expanded':'true',
+      'aria-controls':'runResults', 'aria-autocomplete':'list', autocomplete:'off'});
+    const results=el('div',{class:'run-results', id:'runResults', role:'listbox', 'aria-label':'Matching applications'});
     const choices=Object.keys(NX.apps).map(id=>({id,name:NX.apps[id].name,icon:id}));
     let selected=0,filtered=choices;
     function render(){
@@ -54,25 +57,31 @@
       if(selected>=filtered.length)selected=0;
       results.innerHTML='';
       filtered.forEach((c,i)=>results.appendChild(el('div',{class:'run-item'+(i===selected?' sel':''),
+        id:'run-opt-'+i, role:'option', 'aria-selected':String(i===selected),
         onclick:()=>launch(c.id)},NX.iconEl(c.icon,'sm'),c.name,el('small',{},c.id))));
+      inp.setAttribute('aria-activedescendant', filtered.length ? 'run-opt-'+selected : '');
       if(!filtered.length)results.appendChild(el('div',{class:'dim',style:'padding:8px'},'No matching app. Try a different name.'));
     }
+    function cleanup(){
+      ov.remove();
+      if(prevFocus && document.contains(prevFocus)){ try{ prevFocus.focus(); }catch(e){} }
+    }
     function launch(id){
-      ov.remove();NX.open(id);
+      cleanup();NX.open(id);
     }
     async function execute(){
       const raw=inp.value.trim();if(!raw)return;
       // .nxapp manifest in VFS
       const n=NX.FS.resolve('/usr/bin/'+raw);
       if(n&&n.t==='f'&&/\.nxapp$/.test(raw)){
-        try{const m=JSON.parse(String(n.c));if(m.app&&NX.apps[m.app]){ov.remove();NX.open(m.app);return;}}
+        try{const m=JSON.parse(String(n.c));if(m.app&&NX.apps[m.app]){cleanup();NX.open(m.app);return;}}
         catch(e){}
       }
       // sandboxed HTML/JS in VFS
       const f=NX.FS.resolve(raw.startsWith('/')?raw:'/home/nexhigh/games/'+raw);
       if(f&&f.t==='f'&&/\.(html?|js)$/i.test(f.name||raw)){
         const ok=await NX.runRequest('Run '+raw+'?','Runs in a sandboxed frame. No network, no desktop access.');
-        if(ok.ok){ov.remove();openSandbox(raw,String(f.c));}
+        if(ok.ok){cleanup();openSandbox(raw,String(f.c));}
         return;
       }
       const hit=filtered[selected]||choices.find(c=>c.name.toLowerCase()===raw.toLowerCase());
@@ -84,31 +93,39 @@
       if(e.key==='ArrowDown'){selected=Math.min(filtered.length-1,selected+1);render();e.preventDefault();}
       else if(e.key==='ArrowUp'){selected=Math.max(0,selected-1);render();e.preventDefault();}
       else if(e.key==='Enter'){execute();e.preventDefault();}
-      else if(e.key==='Escape')ov.remove();
+      else if(e.key==='Escape'){e.preventDefault();cleanup();}
     });
-    const box=el('div',{class:'modal run-modal'},
+    const box=el('div',{class:'modal run-modal', role:'dialog', 'aria-modal':'true', 'aria-label':'Run an application'},
       el('div',{class:'modal-h'},NX.iconHTML('bolt','sm'),'Run'),
       el('div',{class:'modal-b',style:'padding:10px'},inp,results,
         el('div',{class:'dim',style:'font-size:10px;margin-top:8px'},EXE_LIMIT)),
       el('div',{class:'modal-f'},
-        el('button',{class:'btn',onclick:()=>ov.remove()},'Cancel'),
-        el('button',{class:'btn primary',onclick:execute},'Run')));
+        el('button',{class:'btn',type:'button',onclick:cleanup},'Cancel'),
+        el('button',{class:'btn primary',type:'button',onclick:execute},'Run')));
     ov.appendChild(box);document.body.appendChild(ov);inp.focus();render();
   }
   function openSandbox(name,html){
+    const prevFocus = document.activeElement;
     const ov=el('div',{class:'modal-ov'});
     const fr=document.createElement('iframe');fr.setAttribute('sandbox','allow-scripts');
+    fr.setAttribute('title','Sandboxed preview of '+name);
     fr.style.cssText='width:min(900px,94vw);height:min(640px,86vh);background:#04120b;border:1px solid var(--accent)';
     fr.srcdoc=html;
-    ov.appendChild(el('div',{class:'modal',style:'width:min(940px,96vw);height:min(700px,92vh)'},
-      el('div',{class:'modal-h'},NX.iconHTML('code','sm'),name,el('span',{class:'qs-close',onclick:()=>ov.remove()},'X')),
+    const close=()=>{ov.remove(); if(prevFocus&&document.contains(prevFocus))prevFocus.focus();};
+    ov.appendChild(el('div',{class:'modal',style:'width:min(940px,96vw);height:min(700px,92vh)',
+      role:'dialog','aria-modal':'true','aria-label':'Sandboxed app: '+name},
+      el('div',{class:'modal-h'},NX.iconHTML('code','sm'),name,
+        el('button',{class:'qs-close',type:'button','aria-label':'Close sandboxed app',onclick:close},'X')),
       el('div',{class:'modal-b',style:'flex:1;min-height:0;padding:8px'},fr)));
     document.body.appendChild(ov);
+    ov.addEventListener('keydown',e=>{ if(e.key==='Escape'){e.preventDefault();close();} });
+    ov.querySelector('button')?.focus();
   }
   NX.runDialog=runDialog;
 
   /* ---------------- notification centre panel ---------------- */
   function notificationCenter(){
+    const prevFocus=document.activeElement;
     const ov=el('div',{class:'modal-ov'});
     const body=el('div',{class:'modal-b',style:'max-height:60vh;overflow:auto'});
     function render(){
@@ -120,14 +137,18 @@
         el('div',{style:'font-size:11px;margin-top:3px'},esc(n.msg||'')))));
     }
     render();
-    const box=el('div',{class:'modal'},
-      el('div',{class:'modal-h'},NX.iconHTML('bell','sm'),'Notification centre',
-        el('span',{class:'qs-close',onclick:()=>ov.remove()},'X')),
+    const close=()=>{ov.remove();document.removeEventListener('keydown',onKey);
+      if(prevFocus&&document.contains(prevFocus))prevFocus.focus();};
+    const closeBtn=el('button',{class:'qs-close',type:'button','aria-label':'Close notification centre',onclick:close},'X');
+    const box=el('div',{class:'modal',role:'dialog','aria-modal':'true','aria-label':'Notification centre'},
+      el('div',{class:'modal-h'},NX.iconHTML('bell','sm'),'Notification centre',closeBtn),
       body,
       el('div',{class:'modal-f'},
-        el('button',{class:'btn',onclick:()=>{NX.notifications.clear();render();}},'Clear'),
-        el('button',{class:'btn primary',onclick:()=>ov.remove()},'Close')));
-    ov.appendChild(box);document.body.appendChild(ov);
+        el('button',{class:'btn',type:'button',onclick:()=>{NX.notifications.clear();render();}},'Clear'),
+        el('button',{class:'btn primary',type:'button',onclick:close},'Close')));
+    function onKey(e){ if(e.key==='Escape'){e.preventDefault();close();} }
+    document.addEventListener('keydown',onKey);
+    ov.appendChild(box);document.body.appendChild(ov);closeBtn.focus();
   }
   NX.notificationCenter=notificationCenter;
 
@@ -137,18 +158,38 @@
       ['system','System'],['personalization','Personalization'],['apps','Apps'],['accounts','Accounts'],
       ['privacy','Privacy & security'],['sound','Sound'],['storage','Storage & ejection'],['about','About']
     ];
-    const nav=el('div',{class:'set-nav'});
+    const nav=el('div',{class:'set-nav', role:'tablist', 'aria-label':'Settings sections', 'aria-orientation':'vertical'});
     const content=el('div',{class:'set-content'});
     const panes={};
     cats.forEach(([id,label],i)=>{
-      const b=el('button',{class:'set-nav-item'+(i?'':' active')},NX.iconEl(id==='personalization'?'palette':id==='apps'?'grid':id==='sound'?'audio':id==='about'?'info':'settings','sm'),label);
+      const tabId='set-tab-'+id, paneId='set-pane-'+id;
+      const b=el('button',{type:'button', class:'set-nav-item'+(i?'':' active'), role:'tab',
+        id:tabId, 'aria-controls':paneId, 'aria-selected':String(!i), tabindex:i?'-1':'0'},
+        NX.iconEl(id==='personalization'?'palette':id==='apps'?'grid':id==='sound'?'audio':id==='about'?'info':'settings','sm'),label);
       b.addEventListener('click',()=>{
-        nav.querySelectorAll('.set-nav-item').forEach(x=>x.classList.remove('active'));b.classList.add('active');
-        Object.keys(panes).forEach(k=>panes[k].style.display='none');panes[id].style.display='flex';
+        nav.querySelectorAll('.set-nav-item').forEach(x=>{
+          const on=x===b;
+          x.classList.toggle('active',on);
+          x.setAttribute('aria-selected',String(on));
+          x.setAttribute('tabindex',on?'0':'-1');
+        });
+        Object.keys(panes).forEach(k=>{panes[k].style.display='none';panes[k].setAttribute('aria-hidden','true');});
+        panes[id].style.display='flex';panes[id].setAttribute('aria-hidden','false');
       });
       nav.appendChild(b);
-      const pane=el('div',{class:'set-pane',style:i?'display:none':'display:flex'});
+      const pane=el('div',{class:'set-pane', id:paneId, role:'tabpanel', 'aria-labelledby':tabId,
+        tabindex:'0', 'aria-hidden':String(!!i), style:i?'display:none':'display:flex'});
       panes[id]=pane;content.appendChild(pane);
+    });
+    nav.addEventListener('keydown',e=>{
+      const tabs=[...nav.querySelectorAll('.set-nav-item')];
+      const i=tabs.indexOf(document.activeElement);
+      let next=null;
+      if(e.key==='ArrowDown'||e.key==='ArrowRight')next=tabs[(i+1)%tabs.length];
+      else if(e.key==='ArrowUp'||e.key==='ArrowLeft')next=tabs[(i-1+tabs.length)%tabs.length];
+      else if(e.key==='Home')next=tabs[0];
+      else if(e.key==='End')next=tabs[tabs.length-1];
+      if(next){e.preventDefault();next.focus();next.click();}
     });
     const card=(title,icon,nodes)=>el('div',{class:'card'},el('h3',{},NX.iconEl(icon,'sm'),title),...nodes);
     const btn=(label,fn)=>el('button',{class:'btn sm',onclick:fn},label);

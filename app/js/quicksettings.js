@@ -10,15 +10,18 @@
   function read(k,d){try{const v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;}}
 
   function tile(icon,id,title,sub,onclick,active){
-    const b=el('button',{class:'qs-tile'+(active?' on':''),'data-id':id,onclick},
-      el('span',{html:NX.iconHTML(icon,'sm')}),
+    const b=el('button',{type:'button',class:'qs-tile'+(active?' on':''),'data-id':id,
+      'aria-pressed':active===undefined?null:String(!!active),
+      'aria-label':title+(sub?' — '+sub:''),onclick},
+      el('span',{html:NX.iconHTML(icon,'sm'),'aria-hidden':'true'}),
       el('span',{class:'qs-tile-txt'},el('b',{},title),el('small',{},sub)));
+    if(active===undefined) b.removeAttribute('aria-pressed');
     return b;
   }
   function build(){
-    panel=el('div',{id:'quickPanel',class:'hidden'});
+    panel=el('div',{id:'quickPanel',class:'hidden',role:'dialog','aria-modal':'false','aria-label':'Quick settings'});
     const head=el('div',{class:'qs-head'},'Quick settings',
-      el('span',{class:'qs-close',onclick:close},'X'));
+      el('button',{type:'button',class:'qs-close','aria-label':'Close quick settings',onclick:()=>close(true)},'X'));
     const grid=el('div',{class:'qs-grid'});
 
     /* real read-only states */
@@ -33,8 +36,8 @@
       el('div',{},el('b',{},'Battery'),el('small',{id:'qsBat'},'checking…')));
 
     /* real shim-local controls */
-    const bright=el('input',{type:'range',min:'60',max:'100',value:read('nxh.brightness','100')});
-    const volume=el('input',{type:'range',min:'0',max:'100',value:read('nxh.volume','1')*100});
+    const bright=el('input',{type:'range',min:'60',max:'100',value:read('nxh.brightness','100'),'aria-label':'Brightness (this workstation only)'});
+    const volume=el('input',{type:'range',min:'0',max:'100',value:read('nxh.volume','1')*100,'aria-label':'Interface sound volume'});
     bright.addEventListener('input',()=>{
       const v=+bright.value;store('nxh.brightness',v);
       document.getElementById('desktop').style.filter='brightness('+(v/100)+')';
@@ -79,6 +82,9 @@
       'Real browser states are shown above. Radios, physical brightness and OS volume cannot be controlled from a web page; sliders affect this shim only.');
 
     panel.append(head,el('div',{class:'qs-statuses'},net,bt,bat),grid,sliders,note);
+    panel.addEventListener('keydown', e => {
+      if(e.key === 'Escape'){ e.preventDefault(); close(true); }
+    });
     document.body.appendChild(panel);
     refresh();
   }
@@ -103,15 +109,20 @@
     panel.style.right=Math.max(6,innerWidth-r.right)+'px';
     panel.style.top='32px';
     panel.classList.remove('hidden');
+    trayBtn.setAttribute('aria-expanded','true');
     refresh();
+    panel.querySelector('.qs-tile')?.focus();
   }
-  function close(){ if(panel)panel.classList.add('hidden'); }
+  function close(restoreFocus){ if(panel)panel.classList.add('hidden'); trayBtn?.setAttribute('aria-expanded','false'); if(restoreFocus)trayBtn?.focus(); }
   function toggle(){ panel&&!panel.classList.contains('hidden')?close():open(); }
 
   function wire(){
     trayBtn=document.getElementById('trayBtn');
     if(!trayBtn)return;
-    trayBtn.innerHTML=NX.iconHTML('wifi','sm')+NX.iconHTML('audio','sm')+'<span class="tray-caret">▾</span>';
+    trayBtn.innerHTML=NX.iconHTML('wifi','sm')+NX.iconHTML('audio','sm')+'<span class="tray-caret" aria-hidden="true">▾</span>';
+    trayBtn.setAttribute('aria-haspopup','dialog');
+    trayBtn.setAttribute('aria-expanded','false');
+    trayBtn.setAttribute('aria-controls','quickPanel');
     trayBtn.addEventListener('click',e=>{e.stopPropagation();toggle();});
     document.addEventListener('click',e=>{
       if(panel && !panel.classList.contains('hidden') && !panel.contains(e.target) && e.target!==trayBtn)close();

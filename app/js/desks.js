@@ -16,7 +16,8 @@
       if(d)d.classList.toggle('offdesk',!!o.desk&&o.desk!==current);
     });
     const b=document.getElementById('deskBtn');
-    if(b)b.innerHTML=NX.iconHTML('grid','sm')+' D'+current;
+    if(b){ b.innerHTML=NX.iconHTML('grid','sm')+' D'+current;
+      b.setAttribute('aria-label','Desks — desk '+current+' of '+COUNT+' (Alt+1-4, Alt+` cycles, Alt+T split)'); }
   }
   function switchTo(n){
     n=Math.max(1,Math.min(COUNT,Number(n)||1));

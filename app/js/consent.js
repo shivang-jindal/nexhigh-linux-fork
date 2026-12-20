@@ -34,38 +34,65 @@
   function reset(){ cache=Object.assign({},DEFAULT);try{localStorage.setItem(KEY,JSON.stringify(cache));}catch(e){} return cache; }
 
   /* ---------- explicit decision modal ---------- */
+  let decideSeq = 0;
   function decide(opts){
     opts=opts||{};
     return new Promise(resolve=>{
+      const prevFocus=document.activeElement;
+      const titleId='nx-decide-title-'+(++decideSeq), bodyId='nx-decide-body-'+decideSeq;
       const ov=el('div',{class:'modal-ov'});
-      const body=el('div',{class:'modal-b'});
+      const body=el('div',{class:'modal-b', id:bodyId});
       if(opts.body) body.appendChild(el('div',{},opts.body));
       if(opts.lines) opts.lines.forEach(l=>{
         body.appendChild(el('div',{class:(l&&l.cls)||''},(l&&l.text!==undefined)?l.text:l));
       });
       if(opts.input){
-        const inp=el('input',{type:opts.inputType||'text',placeholder:opts.placeholder||''});
+        const inp=el('input',{type:opts.inputType||'text',placeholder:opts.placeholder||'',
+          'aria-label':opts.title||'Input'});
         body.appendChild(el('div',{style:'height:8px'}));body.appendChild(inp);
         opts._input=inp;
       }
       const footer=el('div',{class:'modal-f'});
       const choices=opts.choices||[{id:'cancel',label:'Cancel'},{id:'proceed',label:'Proceed',primary:true}];
-      const done=id=>{ov.remove();resolve({id,value:opts._input?opts._input.value:null});};
-      choices.forEach(ch=>footer.appendChild(el('button',{
-        class:'btn'+(ch.primary?' primary':''),
-        onclick:()=>{
-          if(ch.requireTyped && opts._input && opts._input.value.trim()!==ch.requireTyped){
-            NX.toast('Confirmation','Type exactly "'+ch.requireTyped+'" to continue','warn');return;
+      const buttons=[];
+      const done=id=>{
+        ov.remove();document.removeEventListener('keydown',onKey);
+        if(prevFocus&&document.contains(prevFocus)){try{prevFocus.focus();}catch(e){}}
+        resolve({id,value:opts._input?opts._input.value:null});
+      };
+      choices.forEach((ch,i)=>{
+        const btn=el('button',{
+          class:'btn'+(ch.primary?' primary':''), type:'button',
+          onclick:()=>{
+            if(ch.requireTyped && opts._input && opts._input.value.trim()!==ch.requireTyped){
+              NX.toast('Confirmation','Type exactly "'+ch.requireTyped+'" to continue','warn');return;
+            }
+            done(ch.id);
           }
-          done(ch.id);
-        }
-      },ch.label)));
-      const box=el('div',{class:'modal'},
-        el('div',{class:'modal-h'},el('span',{html:NX.iconHTML(opts.icon||'shield','sm')}),opts.title||'Decision required'),
+        },ch.label);
+        buttons.push(btn);footer.appendChild(btn);
+      });
+      const box=el('div',{class:'modal', role:'dialog', 'aria-modal':'true',
+        'aria-labelledby':titleId, 'aria-describedby':bodyId},
+        el('div',{class:'modal-h', id:titleId},el('span',{html:NX.iconHTML(opts.icon||'shield','sm'),'aria-hidden':'true'}),opts.title||'Decision required'),
         body,footer);
       ov.appendChild(box);document.body.appendChild(ov);
+      function onKey(e){
+        if(e.key==='Escape'){
+          const cancel=choices.find(c=>/^(cancel|close|not-now|no)$/.test(c.id));
+          if(cancel){e.preventDefault();done(cancel.id);}
+        } else if(e.key==='Tab'){
+          // Keep Tab inside an explicit-decision dialog.
+          const list=buttons.filter(b=>!b.disabled);
+          const i=list.indexOf(document.activeElement);
+          e.preventDefault();
+          list[(i+(e.shiftKey?-1:1)+list.length)%list.length]?.focus();
+        }
+      }
+      document.addEventListener('keydown',onKey);
       ov.addEventListener('click',e=>{if(e.target===ov&&opts.allowOutside!==true){/* stay open — decision is explicit */}});
       if(opts._input)opts._input.focus();
+      else buttons[0]?.focus();
     });
   }
 

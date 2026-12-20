@@ -79,10 +79,38 @@ textarea:disabled {
 .sm-item:focus-visible,
 .ctx-item:focus-visible,
 .user-chip:focus-visible,
-.dicon:focus-visible {
+.dicon:focus-visible,
+#statsBar:focus-visible {
   outline: 2px solid var(--accent-2);
   outline-offset: 1px;
 }
+
+/* screen-reader-only live text (e.g. start-menu result count) */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* These shell entries are real <button>s for keyboard + screen readers;
+   reset the UA button chrome so the existing design is unchanged. */
+button.dicon,
+button.sm-item,
+button.ctx-item,
+button.user-chip,
+button.qs-close {
+  background: transparent;
+  font-family: inherit;
+  color: inherit;
+}
+button.dicon { border: 1px solid transparent; }
+button.sm-item,
+button.ctx-item { width: 100%; border: 0; text-align: left; }
+button.qs-close { border: 0; }
 
 /* ---------- top bar ---------- */
 #topbar {

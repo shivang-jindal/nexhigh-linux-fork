@@ -21,11 +21,14 @@
 
     const ownPanes = [];
     function addNav(id, label, icon) {
-      const b = el('button', { class: 'set-nav-item', 'data-nxh-pane': id },
+      const tabId = 'set-tab-' + id, paneId = 'set-pane-' + id;
+      const b = el('button', { class: 'set-nav-item', 'data-nxh-pane': id, type: 'button',
+        role: 'tab', id: tabId, 'aria-controls': paneId, 'aria-selected': 'false', tabindex: '-1' },
         NX.iconEl(icon, 'sm'), label);
       nav.appendChild(b);
       const pane = el('div', {
-        class: 'set-pane', 'data-pane': id,
+        class: 'set-pane', 'data-pane': id, id: paneId, role: 'tabpanel',
+        'aria-labelledby': tabId, 'aria-hidden': 'true', tabindex: '0',
         style: 'display:none;flex-direction:column;gap:12px'
       });
       ownPanes.push(pane);
@@ -39,11 +42,18 @@
     nav.addEventListener('click', e => {
       const b = e.target.closest('.set-nav-item');
       if (!b) return;
-      if (!b.dataset.nxhPane) { ownPanes.forEach(p => p.style.display = 'none'); return; }
-      nav.querySelectorAll('.set-nav-item').forEach(x => x.classList.toggle('active', x === b));
-      content.querySelectorAll('.set-pane').forEach(p => p.style.display = 'none');
-      const pane = ownPanes.find(p => p.dataset.pane === b.dataset.nxhPane);
-      if (pane) pane.style.display = 'flex';
+      if (!b.dataset.nxhPane) { ownPanes.forEach(p => { p.style.display = 'none'; p.setAttribute('aria-hidden','true'); }); return; }
+      nav.querySelectorAll('.set-nav-item').forEach(x => {
+        const on = x === b;
+        x.classList.toggle('active', on);
+        x.setAttribute('aria-selected', String(on));
+        x.setAttribute('tabindex', on ? '0' : '-1');
+      });
+      content.querySelectorAll('.set-pane').forEach(p => {
+        const on = p === ownPanes.find(o => o.dataset.pane === b.dataset.nxhPane);
+        p.style.display = on ? 'flex' : 'none';
+        p.setAttribute('aria-hidden', String(!on));
+      });
     });
 
     /* Controls are pure views over NX.uiPrefs. syncAll() is called after every

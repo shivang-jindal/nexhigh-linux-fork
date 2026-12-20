@@ -34,9 +34,11 @@
     // cap the number of visible notices
     while(h.children.length>=4)h.firstChild.remove();
     const id=++seq;
-    const pinBtn=el('button',{class:'m-act','data-act':'pin'},'PIN');
-    const closeBtn=el('button',{class:'m-act','data-act':'close'},'X');
-    const bubble=el('div',{class:'mascot-note'+(opts.kind?' '+opts.kind:'')},
+    const pinBtn=el('button',{type:'button',class:'m-act','data-act':'pin','aria-pressed':'false'},'PIN');
+    const closeBtn=el('button',{type:'button',class:'m-act','data-act':'close','aria-label':'Dismiss notice'},'X');
+    const bubble=el('div',{class:'mascot-note'+(opts.kind?' '+opts.kind:''),
+      role: opts.kind==='bad' ? 'alert' : 'status',
+      'aria-live': opts.kind==='bad' ? 'assertive' : 'polite'},
       el('div',{class:'dino',html:DINO}),
       el('div',{class:'m-body'},
         el('div',{class:'m-title'},title||'Notice'),
@@ -54,6 +56,7 @@
       e.stopPropagation();pinned=!pinned;
       bubble.classList.toggle('pinned',pinned);
       pinBtn.textContent=pinned?'UNPIN':'PIN';
+      pinBtn.setAttribute('aria-pressed',String(pinned));
       schedule();
     });
     // drag anywhere, clamped to viewport

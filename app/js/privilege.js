@@ -28,10 +28,15 @@
     if (document.getElementById('privBadge')) return document.getElementById('privBadge');
     var bar = document.querySelector('.topbar-right');
     if (!bar) return null;
-    var b = el('span', { id:'privBadge', class:'priv-badge', title:'Privilege protection — click to toggle' });
+    var b = el('span', { id:'privBadge', class:'priv-badge', title:'Privilege protection — click to toggle',
+      role:'button', tabindex:'0', 'aria-label':'Privilege protection mode' });
     bar.insertBefore(b, bar.firstChild);
-    b.addEventListener('click', function(){
+    var toggle = function(){
       NX.cmds.protect.r(mkIO(), state.protect ? ['off'] : ['on'], '', {cwd:'/'});
+    };
+    b.addEventListener('click', toggle);
+    b.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
     });
     return b;
   }
@@ -49,21 +54,36 @@
 
   /* ---------- UAC-style confirmation dialog ---------- */
   function requestUAC(label, onYes){
+    var prevFocus = document.activeElement;
     var overlay = el('div', { class:'uac-overlay' });
-    var box = el('div', { class:'uac-dialog' },
-      el('div', { class:'uac-shield' }, el('span',{html:NX.brandHTML()})),
-      el('div', { class:'uac-title' }, 'User Account Control'),
-      el('div', { class:'uac-msg' },
+    var titleId = 'uac-title', msgId = 'uac-msg';
+    var noBtn = el('button', { class:'btn danger', type:'button', onclick:function(){ done(false); } }, 'No');
+    var yesBtn = el('button', { class:'btn primary', type:'button', onclick:function(){ done(true); } }, 'Yes');
+    var box = el('div', { class:'uac-dialog', role:'alertdialog', 'aria-modal':'true',
+        'aria-labelledby':titleId, 'aria-describedby':msgId },
+      el('div', { class:'uac-shield', 'aria-hidden':'true' }, el('span',{html:NX.brandHTML()})),
+      el('div', { class:'uac-title', id:titleId }, 'User Account Control'),
+      el('div', { class:'uac-msg', id:msgId },
         el('b', {}, 'Do you want to allow this action to make changes to your device?'),
         el('div', { class:'uac-app' }, 'App: ' + label + '  ·  Publisher: NexHigh Systems')),
       el('div', { class:'uac-note' }, 'Simulation — approval only changes an in-browser flag; no real OS privileges are granted.'),
-      el('div', { class:'uac-buttons' },
-        el('button', { class:'btn danger', onclick:function(){ done(false); } }, 'No'),
-        el('button', { class:'btn primary', onclick:function(){ done(true); } }, 'Yes')));
+      el('div', { class:'uac-buttons' }, noBtn, yesBtn));
     overlay.appendChild(box);
     document.body.appendChild(overlay);
-    function done(v){ overlay.remove(); document.removeEventListener('keydown', onKey); if (v) onYes(); }
-    function onKey(e){ if (e.key === 'Escape') done(false); }
+    noBtn.focus();
+    function done(v){
+      overlay.remove(); document.removeEventListener('keydown', onKey);
+      if (prevFocus && document.contains(prevFocus)) { try { prevFocus.focus(); } catch (e) {} }
+      if (v) onYes();
+    }
+    function onKey(e){
+      if (e.key === 'Escape') { e.preventDefault(); done(false); }
+      else if (e.key === 'Tab') {
+        // Two actions only: keep Tab inside the consent dialog.
+        e.preventDefault();
+        (document.activeElement === noBtn ? yesBtn : noBtn).focus();
+      }
+    }
     document.addEventListener('keydown', onKey);
     overlay.addEventListener('click', function(e){ if (e.target === overlay) done(false); });
   }
