@@ -188,6 +188,59 @@
         el('button', { class: 'btn sm', onclick: () => { NX.liveWall?.stop(); NX.wallpapers.apply('aurora'); } }, 'Use static wallpaper'))
     );
 
+    /* ---------- AI & Ollama ---------- */
+    const oll = addNav('ollama', 'AI & Ollama', 'dragon');
+    const ollamaStatus = el('div', { class: 'dim', style: 'font-size:12px;white-space:pre-wrap', role: 'status', 'aria-live': 'polite' });
+    const ollamaUrl = el('input', { type: 'text', value: 'http://127.0.0.1:11434',
+      placeholder: 'http://127.0.0.1:11434', 'aria-label': 'Ollama server URL' });
+    const ollamaModel = el('input', { type: 'text', value: 'llama3.2',
+      placeholder: 'model name, e.g. llama3.2', 'aria-label': 'Ollama model name' });
+    const A = NX.assistant;
+    if (A) {
+      try {
+        const st = A.status();
+        if (st.ollamaUrl) ollamaUrl.value = st.ollamaUrl;
+        if (st.ollamaModel) ollamaModel.value = st.ollamaModel;
+        ollamaStatus.textContent = 'Local LLM: ' + (st.ollama ? 'connected via Ollama (' + st.ollamaModel + ')' : 'not connected') +
+          '\nProvider: ' + st.provider + (st.webgpu ? ' · WebGPU available' : '');
+      } catch (e) { ollamaStatus.textContent = 'Status unavailable: ' + e.message; }
+    }
+    const ollamaBtn = (label, fn) => el('button', { class: 'btn sm', onclick: fn }, label);
+    oll.append(
+      card('Local AI (Ollama)',
+        hint('The same verified Ollama engine as Live Assistant. Nothing is contacted until you press a button; no model is downloaded automatically. Requires Ollama running and a pulled model. CORS: set OLLAMA_ORIGINS to this origin.'),
+        el('div', { class: 'row', style: 'flex-wrap:wrap;gap:6px' }, ollamaUrl, ollamaModel),
+        el('div', { class: 'row', style: 'flex-wrap:wrap;gap:6px;margin-top:8px' },
+          ollamaBtn('Connect', async () => {
+            if (!A) return;
+            try { A.setOllamaUrl(ollamaUrl.value); } catch (e) { ollamaStatus.textContent = e.message; return; }
+            ollamaStatus.textContent = 'checking real local Ollama…';
+            const r = await A.enableOllama(ollamaModel.value);
+            ollamaStatus.textContent = r.ok ? 'Ollama ready: ' + A.status().ollamaModel : (r.error || 'cancelled');
+          }),
+          ollamaBtn('Refresh models', async () => {
+            if (!A) return;
+            const s = await A.ollamaStatus();
+            ollamaStatus.textContent = 'Reachable: ' + s.reachable + ' · version ' + (s.version || '?') +
+              '\nModels: ' + (s.models.join(', ') || 'none') + '\n' + (s.error || s.corsHint);
+          }),
+          ollamaBtn('Pull model…', async () => {
+            if (!A) return;
+            ollamaStatus.textContent = 'requesting model pull approval…';
+            try {
+              const r = await A.pullOllamaModel(ollamaModel.value, p => {
+                if (p.status) ollamaStatus.textContent = 'pull: ' + p.status +
+                  (p.completed && p.total ? ' ' + Math.round(p.completed / p.total * 100) + '%' : '');
+              });
+              ollamaStatus.textContent = r.ok ? 'pulled ' + r.model : 'cancelled';
+            } catch (e) { ollamaStatus.textContent = 'pull failed: ' + e.message; }
+          }),
+          ollamaBtn('Disconnect', async () => { if (A) { await A.unloadOllama(); ollamaStatus.textContent = 'Ollama disabled'; } }),
+          ollamaBtn('Clear chat memory', () => { if (A) { A.clearOllamaHistory(); ollamaStatus.textContent = 'conversation memory cleared'; } }),
+          ollamaBtn('Open Live Assistant', () => NX.open('liveassistant'))),
+        ollamaStatus)
+    );
+
     syncAll();
   }
 
