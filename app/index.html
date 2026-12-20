@@ -51,7 +51,7 @@ window.addEventListener('unhandledrejection', function(e){
 <noscript><div class="noscript-note">JavaScript is required to start NexHigh Linux. Enable it and reload the page.</div></noscript>
 
 <!-- ===================== BOOT SCREEN ===================== -->
-<div id="bootScreen">
+<div id="bootScreen" aria-busy="true">
   <!-- STAGE 1: Windows-10-style logo pop (real pre-flight runs behind it) -->
   <div id="winBootStage" class="boot-stage">
     <div class="win-logo" aria-hidden="true">
@@ -117,18 +117,18 @@ window.addEventListener('unhandledrejection', function(e){
       <div class="boot-sub">PENETRATION · FORENSICS · INTELLIGENCE</div>
       <div class="boot-version">v2.0 "Obsidian Serpent"</div>
     </div>
-    <pre id="bootLog" aria-label="Boot log"></pre>
-    <div class="boot-progress" role="progressbar" aria-label="Boot progress"><div id="bootBar"></div></div>
+    <pre id="bootLog" aria-label="Boot log" role="log" aria-live="polite"></pre>
+    <div class="boot-progress" role="progressbar" aria-label="Boot progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="bootBar"></div></div>
     <div id="bootMsg" role="status" aria-live="polite">Running pre-flight checks…</div>
     <div id="bootSummary" role="status" aria-live="polite"></div>
   </div>
 </div>
 
 <!-- ===================== LOGIN SCREEN ===================== -->
-<div id="loginScreen" class="hidden">
+<div id="loginScreen" class="hidden" role="main" aria-label="Workstation login">
   <div class="login-clock" id="loginClock">00:00</div>
   <div class="login-date" id="loginDate"></div>
-  <div class="login-card">
+  <div class="login-card" role="form" aria-label="Sign in">
     <div class="login-avatar" id="loginAvatar"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="NexHigh Accounts">
   <defs>
     <!-- One band of the tessellation; the other five are exact 60° rotations -->
@@ -160,10 +160,10 @@ window.addEventListener('unhandledrejection', function(e){
 </div>
 
 <!-- ===================== DESKTOP ===================== -->
-<div id="desktop" class="hidden">
+<div id="desktop" class="hidden" role="main" aria-label="NexHigh desktop" tabindex="-1">
   <!-- Top bar -->
   <div id="topbar">
-    <button id="menuBtn" title="Applications (Alt+A)">ARSENAL</button>
+    <button id="menuBtn" title="Applications (Alt+A)" aria-haspopup="dialog" aria-expanded="false" aria-controls="startMenu">ARSENAL</button>
     <div id="topbarTitle">NexHigh Linux</div>
     <div class="topbar-right">
       <button id="trayBtn" title="Quick settings" aria-label="Quick settings"></button>
@@ -186,9 +186,12 @@ window.addEventListener('unhandledrejection', function(e){
   <div id="dock"></div>
 
   <!-- Start menu -->
-  <div id="startMenu" class="hidden">
+  <div id="startMenu" class="hidden" role="dialog" aria-label="Applications" aria-modal="false">
     <div class="sm-header" id="smHeader">NexHigh Linux — Arsenal</div>
-    <div class="sm-search"><input id="smSearch" type="search" placeholder="Search arsenal… (type to filter)" aria-label="Search applications"></div>
+    <div class="sm-search">
+      <input id="smSearch" type="search" placeholder="Search arsenal… (type to filter)" aria-label="Search applications" aria-controls="smCategories">
+      <div id="smCount" class="sr-only" role="status" aria-live="polite"></div>
+    </div>
     <div id="smCategories"></div>
   </div>
 
@@ -199,10 +202,10 @@ window.addEventListener('unhandledrejection', function(e){
   <div id="mascotHost"></div>
 
   <!-- Notification host -->
-  <div id="toastHost"></div>
+  <div id="toastHost" role="status" aria-live="polite" aria-label="Notifications"></div>
 
   <!-- Achievement toast -->
-  <div id="achToast"></div>
+  <div id="achToast" role="status" aria-live="polite"></div>
 </div>
 
 <script src="js/fs.js"></script>
@@ -264,106 +267,107 @@ window.addEventListener('unhandledrejection', function(e){
 <script src="js/crackpack.js"></script>
 <script src="js/copilot.js"></script>
 <script src="js/protopack.js"></script>
-<script src="js/apps/recon.js"></script>
-<script src="js/apps/osint.js"></script>
-<script src="js/apps/crypto.js"></script>
-<script src="js/apps/forensics.js"></script>
-<script src="js/apps/disklab.js"></script>
-<script src="js/apps/system.js"></script>
-<script src="js/apps/bootlab.js"></script>
-<script src="js/apps/simlab.js"></script>
-<script src="js/apps/hostbridge.js"></script>
-<script src="js/apps/cidr.js"></script>
-<script src="js/apps/regexlab.js"></script>
-<script src="js/apps/ciphernotes.js"></script>
-<script src="js/apps/csprng.js"></script>
-<script src="js/apps/encoding.js"></script>
-<script src="js/apps/keyforge.js"></script>
-<script src="js/apps/passaudit.js"></script>
-<script src="js/apps/diffstudio.js"></script>
-<script src="js/apps/cronlab.js"></script>
-<script src="js/apps/urlstudio.js"></script>
-<script src="js/apps/jwtstudio.js"></script>
-<script src="js/apps/kalicat.js"></script>
-<script src="js/apps/snoop.js"></script>
-<script src="js/apps/nexuslauncher.js"></script>
-<script src="js/apps/nexusconsole.js?v=1307"></script>
-<script src="js/apps/embeddedbrowser.js?v=1311"></script>
-<script src="js/apps/usermgr.js"></script>
-<script src="js/apps/protonvpn.js?v=1307"></script>
-<script src="js/apps/investigation.js"></script>
-<script src="js/apps/threatdefense.js"></script>
-<script src="js/apps/filevault.js"></script>
-<script src="js/apps/newtools2.js"></script>
-<script src="js/apps/analystapps.js"></script>
-<script src="js/apps/analyst2apps.js"></script>
-<script src="js/apps/tools3apps.js"></script>
-<script src="js/apps/tools4apps.js"></script>
-<script src="js/apps/tools5apps.js"></script>
-<script src="js/apps/tools6apps.js"></script>
-<script src="js/apps/tools7apps.js"></script>
-<script src="js/apps/subtoolapps.js"></script>
-<script src="js/apps/tools8apps.js"></script>
-<script src="js/apps/tools9apps.js"></script>
-<script src="js/apps/productivityapps.js"></script>
-<script src="js/apps/tools10apps.js"></script>
-<script src="js/apps/tools11apps.js"></script>
-<script src="js/apps/tools12apps.js"></script>
-<script src="js/apps/devplatformapps.js"></script>
-<script src="js/apps/installerapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/recon.js"></script>
+<script type="text/nx-arsenal" src="js/apps/osint.js"></script>
+<script type="text/nx-arsenal" src="js/apps/crypto.js"></script>
+<script type="text/nx-arsenal" src="js/apps/forensics.js"></script>
+<script type="text/nx-arsenal" src="js/apps/disklab.js"></script>
+<script type="text/nx-arsenal" src="js/apps/system.js"></script>
+<script type="text/nx-arsenal" src="js/apps/bootlab.js"></script>
+<script type="text/nx-arsenal" src="js/apps/simlab.js"></script>
+<script type="text/nx-arsenal" src="js/apps/hostbridge.js"></script>
+<script type="text/nx-arsenal" src="js/apps/cidr.js"></script>
+<script type="text/nx-arsenal" src="js/apps/regexlab.js"></script>
+<script type="text/nx-arsenal" src="js/apps/ciphernotes.js"></script>
+<script type="text/nx-arsenal" src="js/apps/csprng.js"></script>
+<script type="text/nx-arsenal" src="js/apps/encoding.js"></script>
+<script type="text/nx-arsenal" src="js/apps/keyforge.js"></script>
+<script type="text/nx-arsenal" src="js/apps/passaudit.js"></script>
+<script type="text/nx-arsenal" src="js/apps/diffstudio.js"></script>
+<script type="text/nx-arsenal" src="js/apps/cronlab.js"></script>
+<script type="text/nx-arsenal" src="js/apps/urlstudio.js"></script>
+<script type="text/nx-arsenal" src="js/apps/jwtstudio.js"></script>
+<script type="text/nx-arsenal" src="js/apps/kalicat.js"></script>
+<script type="text/nx-arsenal" src="js/apps/snoop.js"></script>
+<script type="text/nx-arsenal" src="js/apps/nexuslauncher.js"></script>
+<script type="text/nx-arsenal" src="js/apps/nexusconsole.js?v=1307"></script>
+<script type="text/nx-arsenal" src="js/apps/embeddedbrowser.js?v=1311"></script>
+<script type="text/nx-arsenal" src="js/apps/usermgr.js"></script>
+<script type="text/nx-arsenal" src="js/apps/protonvpn.js?v=1307"></script>
+<script type="text/nx-arsenal" src="js/apps/investigation.js"></script>
+<script type="text/nx-arsenal" src="js/apps/threatdefense.js"></script>
+<script type="text/nx-arsenal" src="js/apps/filevault.js"></script>
+<script type="text/nx-arsenal" src="js/apps/newtools2.js"></script>
+<script type="text/nx-arsenal" src="js/apps/analystapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/analyst2apps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/tools3apps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/tools4apps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/tools5apps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/tools6apps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/tools7apps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/subtoolapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/tools8apps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/tools9apps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/productivityapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/tools10apps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/tools11apps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/tools12apps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/devplatformapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/installerapps.js"></script>
 <script src="js/local-ai-core.js"></script>
-<script src="js/apps/educationapps.js"></script>
-<script src="js/apps/learninglab.js"></script>
-<script src="js/apps/education2apps.js"></script>
-<script src="js/apps/cloudapps.js"></script>
-<script src="js/apps/libreapps.js"></script>
-<script src="js/apps/codeeditor.js"></script>
-<script src="js/apps/heavyapps.js"></script>
-<script src="js/apps/liveassistant.js"></script>
-<script src="js/apps/localconnectapps.js"></script>
-<script src="js/apps/localworkspaceapps.js"></script>
-<script src="js/apps/localaiapps.js"></script>
-<script src="js/apps/manual.js"></script>
-<script src="js/apps/filterapps.js"></script>
-<script src="js/apps/botshield.js"></script>
-<script src="js/apps/distroapps.js"></script>
-<script src="js/apps/hostapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/educationapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/learninglab.js"></script>
+<script type="text/nx-arsenal" src="js/apps/education2apps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/cloudapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/libreapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/codeeditor.js"></script>
+<script type="text/nx-arsenal" src="js/apps/heavyapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/liveassistant.js"></script>
+<script type="text/nx-arsenal" src="js/apps/localconnectapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/localworkspaceapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/localaiapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/manual.js"></script>
+<script type="text/nx-arsenal" src="js/apps/filterapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/botshield.js"></script>
+<script type="text/nx-arsenal" src="js/apps/distroapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/hostapps.js"></script>
 <script src="js/edition.js?v=1304"></script>
-<script src="js/apps/driveapps.js"></script>
-<script src="js/apps/mediahubapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/driveapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/mediahubapps.js"></script>
 <script src="js/education-advanced-tools.js"></script>
-<script src="js/apps/academic-tools-app.js"></script>
+<script type="text/nx-arsenal" src="js/apps/academic-tools-app.js"></script>
 <script src="js/boot.js"></script>
 <script src="js/desktop.js"></script>
 <script src="js/init.js"></script>
-<script src="js/new-tools.js"></script>
-<script src="js/nexus-embed.js"></script>
-<script src="js/vpnkit.js"></script>
-<script src="js/osmissing.js"></script>
-<script src="js/winutils.js"></script>
-<script src="js/kernel.js"></script>
-<script src="js/osapps.js"></script>
-<script src="js/coreutils.js"></script>
-<script src="js/apps/kernelapps.js"></script>
-<script src="js/apps/winutilsapps.js"></script>
-<script src="js/apps/osmissingapps.js"></script>
-<script src="js/apps/vpnapps.js"></script>
-<script src="js/authgate.js"></script>
-<script src="js/antibot-hooks.js"></script>
-<script src="js/shellx.js"></script>
-<script src="js/desks.js"></script>
-<script src="js/memoryguard.js"></script>
-<script src="js/pkg-download.js"></script>
-<script src="js/apps/package-downloader-app.js"></script>
-<script src="js/ui-settings.js?v=1302"></script>
-<script src="js/settings-extra.js?v=1308"></script>
-<script src="js/live-wallpapers.js"></script>
-<script src="js/apps/troubleshooter-app.js"></script>
-<script src="js/apps/dev-check-app.js"></script>
-<script src="js/ai-plugins.js?v=1303"></script>
-<script src="js/apps/ai-plugins-app.js?v=1302"></script>
-<script src="js/apps/control-center-app.js?v=1309"></script>
-<script src="js/apps/saas-projects-app.js?v=1311"></script>
-<script src="js/app-frame.js?v=1312"></script>
+<script type="text/nx-arsenal" src="js/new-tools.js"></script>
+<script type="text/nx-arsenal" src="js/nexus-embed.js"></script>
+<script type="text/nx-arsenal" src="js/vpnkit.js"></script>
+<script type="text/nx-arsenal" src="js/osmissing.js"></script>
+<script type="text/nx-arsenal" src="js/winutils.js"></script>
+<script type="text/nx-arsenal" src="js/kernel.js"></script>
+<script type="text/nx-arsenal" src="js/osapps.js"></script>
+<script type="text/nx-arsenal" src="js/coreutils.js"></script>
+<script type="text/nx-arsenal" src="js/apps/kernelapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/winutilsapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/osmissingapps.js"></script>
+<script type="text/nx-arsenal" src="js/apps/vpnapps.js"></script>
+<script type="text/nx-arsenal" src="js/authgate.js"></script>
+<script type="text/nx-arsenal" src="js/antibot-hooks.js"></script>
+<script type="text/nx-arsenal" src="js/shellx.js"></script>
+<script type="text/nx-arsenal" src="js/desks.js"></script>
+<script type="text/nx-arsenal" src="js/memoryguard.js"></script>
+<script type="text/nx-arsenal" src="js/pkg-download.js"></script>
+<script type="text/nx-arsenal" src="js/apps/package-downloader-app.js"></script>
+<script type="text/nx-arsenal" src="js/ui-settings.js?v=1302"></script>
+<script type="text/nx-arsenal" src="js/settings-extra.js?v=1308"></script>
+<script type="text/nx-arsenal" src="js/live-wallpapers.js"></script>
+<script type="text/nx-arsenal" src="js/apps/troubleshooter-app.js"></script>
+<script type="text/nx-arsenal" src="js/apps/dev-check-app.js"></script>
+<script type="text/nx-arsenal" src="js/ai-plugins.js?v=1303"></script>
+<script type="text/nx-arsenal" src="js/apps/ai-plugins-app.js?v=1302"></script>
+<script type="text/nx-arsenal" src="js/apps/control-center-app.js?v=1309"></script>
+<script type="text/nx-arsenal" src="js/apps/saas-projects-app.js?v=1311"></script>
+<script type="text/nx-arsenal" src="js/app-frame.js?v=1312"></script>
+<script src="js/arsenal-loader.js"></script>
 </body>
 </html>

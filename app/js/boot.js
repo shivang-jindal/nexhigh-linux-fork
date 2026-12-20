@@ -4,6 +4,7 @@
  * Every line is an actual check; failures print RED and are counted.
  * ============================================================ */
 NX.bootTime = Date.now();
+NX.bootStartedAt = performance.now();
 
 (() => {
   const bootLog=[];
@@ -90,6 +91,7 @@ NX.bootTime = Date.now();
       const r=results[i++];
       const pct=i/results.length*100;
       bar().style.width=pct+'%';
+      bar().parentElement.setAttribute('aria-valuenow', String(Math.round(pct)));
       msg().textContent=r.ok?'checking: '+r.name:'ISSUE: '+r.name;
       if(r.ok) line('[  OK  ] '+r.name+'  —  '+r.detail,'ok');
       else { failed++; line('[ FAIL ] '+r.name+'  —  '+r.detail,'fail'); }
@@ -104,6 +106,7 @@ NX.bootTime = Date.now();
 
   function finish(){
     bar().style.width='100%';
+    bar().parentElement.setAttribute('aria-valuenow','100');
     const s=$('#bootSummary');
     if(failed>0){
       msg().textContent='boot completed with '+failed+' issue(s)';
@@ -115,11 +118,25 @@ NX.bootTime = Date.now();
       s.innerHTML=NX.iconHTML('shieldcheck','sm')+' all pre-flight checks passed';
       line('[  OK  ] all checks passed — starting display manager','ok');
     }
-    setTimeout(bootDone,700);
+    // App modules load in parallel with this animation; do not show the
+    // login screen until every one is registered (same state as before).
+    const arsenal = NX.arsenalReady || Promise.resolve(null);
+    Promise.resolve(arsenal).then(info => {
+      if(info && info.total){
+        if(info.failed.length){
+          failed += info.failed.length;
+          line('[ WARN ] arsenal — '+info.failed.length+' app module(s) failed to load','warn');
+        } else {
+          line('[  OK  ] arsenal — '+info.loaded+' app modules ready in '+info.ms+' ms','ok');
+        }
+      }
+      setTimeout(bootDone,700);
+    });
   }
 
   function bootDone(){
     $('#bootScreen').classList.add('hidden');
+    $('#bootScreen').setAttribute('aria-busy','false');
     $('#loginScreen').classList.remove('hidden');
     NX.sfx?.boot();
     startClock();
@@ -141,16 +158,19 @@ NX.bootTime = Date.now();
   let selectedUser=null;
   function renderUserPicker(){
     const picker=$('#userPicker'); if(!picker||!NX.users) return;
+    const hadFocus = picker.contains(document.activeElement);
     picker.innerHTML='';
     const users=NX.users.list();
     const last=localStorage.getItem('nxh.lastUser')||NX.users.current()||'root';
     selectedUser=users.some(u=>u.id===last)?last:(users[0]&&users[0].id);
     users.forEach(function(u){
-      const btn=el('div',{class:'user-chip'+(u.id===selectedUser?' selected':''),onclick:function(){
+      const btn=el('button',{type:'button',class:'user-chip'+(u.id===selectedUser?' selected':''),
+        'aria-pressed':String(u.id===selectedUser),onclick:function(){
         selectedUser=u.id; localStorage.setItem('nxh.lastUser',u.id); renderUserPicker();
       }},NX.iconEl(u.icon==='??'?'user':u.icon,'sm'),el('span',{},u.display));
       picker.appendChild(btn);
     });
+    if(hadFocus) picker.querySelector('.selected')?.focus();
     updateLoginIdentity();
   }
   function updateLoginIdentity(){
@@ -175,10 +195,12 @@ NX.bootTime = Date.now();
   function finishLogin(userId){
     if(loginFinished)return;
     loginFinished=true;
+    NX.loginAt = performance.now();
     if(NX.users) NX.users.login(userId);
     $('#loginScreen').classList.add('hidden');
     $('#desktop').classList.remove('hidden');
     NX.desktopReady?.();
+    $('#desktop')?.focus();
     NX.ach.unlock('first_boot');
     const info=NX.users?NX.users.currentInfo():{display:'root'};
     NX.FS.appendFile('/var/log/nx/sys','['+new Date().toISOString()+'] session opened by '+info.display+' (tty1)\n','/');
