@@ -18,7 +18,7 @@ instructions, not verified claims.
 | Base | Alpine Linux 3.22.7 virt x86_64 (`alpine-virt-3.22.7-x86_64.iso`, kept beside it) |
 | Overlay | `nexhigh.apkovl.tar.gz` - baked in at the ISO root, applied by the Alpine initramfs at boot |
 | Boot | dual: BIOS (`isolinux`) + UEFI (`efi.img` / grub), isohybrid MBR + GPT/APM |
-| SHA256 | `d641dcd90ea3df91c4caf55cef232da12069f5c6a7634be9534ab8c6b2411d6c` |
+| SHA256 | `7791324c76c9be582c94a52048d4d9c61016de491f0ebdc01b7824bb8cdb1deb` |
 
 The ISO is gitignored: it lives on E: at
 `E:\Downloads\Nex - AI  - Tech\nexhigh linux\NexHigh-Linux-Fork\build\bootable\`,
