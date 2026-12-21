@@ -1,0 +1,61 @@
+name: Bug report
+description: Report something in NexHigh Linux that does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Do not paste keys, user data or other private
+        information. Security problems go through SECURITY.md.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `node scripts/nxh-cli.js serve`
+        2. Open ...
+        3. Click ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - App shell / local UI
+        - Browser workstation
+        - AI assistant
+        - Editions (student, developer, education)
+        - Educational Lab
+        - Build / ISO recipe
+        - Packaging / release
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Commit hash or release
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Node.js version, and whether you ran it natively, in a VM, or from the ISO
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Redact anything private before pasting.
+    validations:
+      required: false
